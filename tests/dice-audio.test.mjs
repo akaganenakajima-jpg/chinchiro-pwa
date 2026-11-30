@@ -182,17 +182,20 @@ test('unlocking on a short tap or enabling sound stays on the default route unti
   assert.equal(h.audio.getPlaybackState(), 'ready');
   assert.deepEqual(h.routes, []);
   h.audio.setMuted(true); h.audio.setMuted(false);
-  await h.audio.unlock();
+  const unlocked = h.audio.unlock();
+  assert.equal(h.contexts.length,2,'the unmute gesture opens a fresh output graph synchronously');
+  assert.equal(h.contexts[0].state,'closed','drop the stale graph even if it previously reported running');
+  await unlocked;
   assert.deepEqual(h.routes, []);
   h.audio.begin();
   assert.equal(h.audioSession.type, 'playback');
   h.audio.pause();
   assert.equal(h.audioSession.type, 'auto');
-  assert.equal(h.contexts[0].state, 'suspended');
+  assert.equal(h.contexts[1].state, 'suspended');
   await h.audio.syncClock();
   assert.equal(h.audio.getPlaybackState(), 'ready');
   assert.deepEqual(h.routes, ['playback','auto','playback']);
-  h.contexts[0].change('interrupted');
+  h.contexts[1].change('interrupted');
   assert.equal(h.states.at(-1), 'waiting');
   assert.equal(await h.audio.unlock(), true);
   h.audio.setMuted(true);
@@ -202,31 +205,18 @@ test('unlocking on a short tap or enabling sound stays on the default route unti
   h.dispose();
 });
 
-test('a user-requested sound check plays both collision materials and leaves the previous recording alone', async () => {
+test('sounds are scheduled exclusively by real throw collisions', async () => {
   const h = playbackHarness();
+  assert.equal(h.audio.preview,undefined);
   await h.audio.unlock();
-  const before = h.audio.exportWav();
-  const result = h.audio.preview();
-  await new Promise(resolve => setTimeout(resolve, 10));
-  assert.deepEqual(h.sources.map(s=>s.buffer.length),[2400,960]);
-  assert.ok(Math.abs(h.sources[1].when-h.sources[0].when-0.3)<0.001);
-  assert.ok(h.sources.every(s=>s.buffer.samples.some(x=>Math.abs(x)>0.025)));
-  assert.deepEqual(h.audio.exportWav(),before);
-  assert.equal(h.audio.canExport(),false);
-  h.sources.forEach(source=>source.onended());
-  assert.equal(await result,true);
-  assert.deepEqual(h.routes,['playback','auto']);
-  h.dispose();
-});
-
-test('muting during a pending check cancels its two sounds and pending status', async () => {
-  const h=playbackHarness();
-  const result=h.audio.preview();
-  h.audio.setMuted(true);
-  assert.equal(await result,false);
   assert.equal(h.sources.length,0);
-  assert.equal(h.audioSession.type,'auto');
-  h.dispose();
+  h.audio.begin();
+  const [die,other] = h.simulation.dice;
+  die.dispatchEvent({type:'collide',body:other,contact:{getImpactVelocityAlongNormal:()=>3}});
+  h.simulation.world.dispatchEvent({type:'postStep'});
+  assert.equal(h.sources.length,1);
+  assert.ok(h.sources[0].buffer.samples.some(x=>Math.abs(x)>0));
+  h.audio.end(); h.dispose();
 });
 
 test('a roll keeps recent impacts while the context is interrupted; stale impacts and stopped rolls stay silent', async () => {

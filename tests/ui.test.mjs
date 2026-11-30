@@ -8,10 +8,10 @@ import { MM_PER_UNIT, DIMENSIONS_MM } from '../src/dimensions.js';
 import { releaseSpin, releaseVelocity, throwVelocity } from '../src/gesture.js';
 
 const root = new URL('../', import.meta.url);
-test('game and preview only offer live sound and listening controls', async () => {
+test('game and preview expose only the live collision sound toggle', async () => {
   for (const path of ['dice.html','preview/dice.html']) {
     const html=await readFile(new URL(path,root),'utf8');
-    assert.match(html,/id="sound-test"/);
+    assert.doesNotMatch(html,/id="(?:sound-test|audio-status)"|音をテスト|試聴/);
     assert.doesNotMatch(html,/id="save-audio"|投球音を保存|音の確認と保存|WAVで保存/);
   }
 });
@@ -232,11 +232,10 @@ test('sound controls distinguish preparation, mute and a running audio context',
   for(const file of ['dice.html','preview/dice.html']){
     const html=await readFile(new URL(file,root),'utf8');
     assert.match(html,/id="sound-toggle"[^>]*aria-pressed="false"[^>]*>音をオン/);
-    assert.match(html,/id="sound-test"/);
-    assert.match(html,/id="audio-status"[^>]*role="status"/);
+    assert.doesNotMatch(html,/id="(?:sound-test|audio-status)"|音をテスト|試聴/);
   }
   const store=new Map();ui.context.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
-  let state='waiting',muted=false,listener,unlocks=0,tests=0,resumes=0;
+  let state='waiting',muted=false,listener,unlocks=0,resumes=0;
   function changed(next){state=next;listener(next);}
   ui.context.createDiceAudio=(_sim,options)=>{
     listener=options.onStateChange;
@@ -244,16 +243,15 @@ test('sound controls distinguish preparation, mute and a running audio context',
       getPlaybackState:()=>state,isMuted:()=>muted,
       setMuted(value){muted=value;changed(value?'muted':'waiting');},
       async unlock(){unlocks++;changed('ready');return true;},
-      async preview(){tests++;changed('ready');return true;},
       syncClock(){resumes++;}
     };
   };
   const start=()=>runInNewContext('initializeSound()',ui.context);
   start();
-  const toggle=ui.element('sound-toggle'),trial=ui.element('sound-test'),status=ui.element('audio-status');
+  const toggle=ui.element('sound-toggle');
   assert.equal(toggle['aria-pressed'],'false');
   await toggle.handlers.click();
-  assert.equal(unlocks,1);assert.equal(tests,0);assert.equal(toggle['aria-pressed'],'true');
+  assert.equal(unlocks,1);assert.equal(toggle['aria-pressed'],'true');
   changed('waiting');
   assert.equal(toggle['aria-pressed'],'false');assert.match(toggle.textContent,/再開/);
   ui.context.document.hidden=false;ui.docHandlers.visibilitychange();ui.windowHandlers.pageshow();
@@ -265,34 +263,16 @@ test('sound controls distinguish preparation, mute and a running audio context',
   const unlocksBeforeMutedThrow=unlocks;
   ui.context.actions.throwDice();
   assert.equal(unlocks,unlocksBeforeMutedThrow,'a muted throw cannot reactivate audio');
-  assert.match(trial.textContent,/オン/);
-  await trial.handlers.click();
-  assert.equal(muted,false);assert.equal(tests,1);assert.match(status.textContent,/器.*サイコロ/);
-  changed('unavailable');assert.ok(toggle.disabled);assert.ok(trial.disabled);
+  await toggle.handlers.click();
+  assert.equal(muted,false);assert.equal(toggle['aria-pressed'],'true');
+  changed('unavailable');assert.ok(toggle.disabled);
 });
 
 test('a failed audio activation leaves the game playable and offers another tap', async () => {
   const ui=await loadUi();
   ui.context.actions.setAudio({getPlaybackState:()=>'waiting',isMuted:()=>false,unlock:async()=>false});
   await ui.element('sound-toggle').handlers.click();
-  assert.match(ui.element('audio-status').textContent,/再試行/);
+  assert.equal(ui.element('sound-toggle').disabled,false);
   ui.context.actions.throwDice();
   assert.equal(ui.launches.length,1);
-});
-
-test('a failed sample is reported even if the context says ready; the test waits during a throw', async () => {
-  const ui=await loadUi();
-  let previews=0;
-  ui.context.actions.setAudio({
-    getPlaybackState:()=>'ready',isMuted:()=>false,preview:async()=>{previews++;return false;},
-    begin(){},end(){},canExport:()=>false
-  });
-  const trial=ui.element('sound-test'),status=ui.element('audio-status');
-  await trial.handlers.click();
-  assert.match(status.textContent,/再試行/);
-  ui.context.actions.beginRolling();
-  assert.ok(trial.disabled);assert.match(status.textContent,/投球|止ま/);
-  await trial.handlers.click();assert.equal(previews,1);
-  ui.context.actions.finish({ kind:'valid',values:[1,1,2],label:'2の目' });
-  assert.equal(trial.disabled,false);
 });
