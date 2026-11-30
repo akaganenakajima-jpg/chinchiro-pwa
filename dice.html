@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#205b49">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="stylesheet" href="./dice.css">
+  <title>サイコロを振る · チンチロ</title>
+</head>
+<body>
+  <div class="game-shell">
+    <header class="game-header">
+      <a class="back-link" href="./index.html" aria-label="割り勘に戻る"><span aria-hidden="true">‹</span> 割り勘</a>
+      <h1>チンチロ</h1>
+      <span class="header-mark" aria-hidden="true">⚄</span>
+    </header>
+    <main>
+      <div class="scene-heading"><span id="phase">長押しでつかむ</span><span id="throw-count">3つのサイコロ</span></div>
+      <section class="table-scene" aria-label="器と3つのサイコロ">
+        <div id="scene" role="img" aria-label="器を長押しして3つのサイコロをつかみ、動かして離すと落とせます。ボタン操作も下にあります。"></div>
+        <div id="hand-marker" aria-hidden="true" hidden><span>✋</span></div>
+        <div class="scene-hint" id="scene-hint">器を長押しして、つかむ。</div>
+        <div id="scene-error" hidden role="alert">3D画面を表示できませんでした。Safariなどの新しいブラウザで開き直してください。<a href="./index.html">割り勘に戻る</a></div>
+      </section>
+      <section class="result-card" aria-live="polite" aria-atomic="true">
+        <div class="face-list" id="faces" aria-label="出目はまだありません"><span>—</span><span>—</span><span>—</span></div>
+        <div class="result-copy"><h2 id="result-title">つかんで、離そう</h2><p id="result-detail">手を動かすと、落とす場所も変わります。</p></div>
+      </section>
+      <details class="button-mode"><summary>ボタンで投げる</summary><section class="controls" aria-label="投げ方">
+        <div class="control">
+          <div class="control-title"><label for="strength">投げる強さ</label><output id="strength-label" for="strength">ふつう</output></div>
+          <input id="strength" type="range" min="0" max="100" value="35" step="1" aria-valuetext="ふつう">
+          <div class="scale-labels" aria-hidden="true"><span>そっと</span><span>思いきり</span></div>
+        </div>
+        <div class="control">
+          <div class="control-title"><label for="direction">投げる方向</label><output id="direction-label" for="direction">まっすぐ</output></div>
+          <input id="direction" type="range" min="-60" max="60" value="0" step="5" aria-valuetext="まっすぐ">
+          <div class="scale-labels" aria-hidden="true"><span>左</span><span>右</span></div>
+        </div>
+      </section><button id="throw" type="button" disabled><span aria-hidden="true">⚄</span> <span id="throw-label">準備中…</span></button></details>
+      <details class="how-to"><summary>遊び方と「しょんべん」</summary><p>器を長押しすると3つのサイコロをつかめます。押したまま動かして手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ投げられます。</p><p>サイコロが器の外に出たら「しょんべん」。斜めに止まったときは振り直してください。結果は割り勘ページで各参加者に入力できます。しょんべんの負担倍率は設定していません。</p></details>
+    </main>
+    <footer class="game-footer"><div class="gesture-guide"><span>長押しでつかむ</span><span aria-hidden="true">→</span><span>動かす</span><span aria-hidden="true">→</span><span>離す</span></div><p>手を止めて離すと落下。スワイプして離すと投げられます。</p></footer>
+  </div>
+  <noscript><p>このページで遊ぶにはJavaScriptを有効にしてください。</p></noscript>
+  <script type="module" src="./assets/dice.bundle.js"></script>
+  <script src="./pwa.js" defer></script>
+</body>
+</html>
