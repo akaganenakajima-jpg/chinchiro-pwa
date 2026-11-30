@@ -1,0 +1,83 @@
+{
+  "target": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/preview/dice.html",
+  "viewport": {
+    "width": 402,
+    "height": 874
+  },
+  "browser": "Installed Google Chrome, isolated headless profile",
+  "checks": {
+    "layout": {
+      "width": 402,
+      "height": 874,
+      "dpr": 1,
+      "overflow": false,
+      "selected": "150",
+      "scene": {
+        "width": 370,
+        "height": 341
+      },
+      "header": 56,
+      "footer": 799,
+      "controlsBottom": 730.859375
+    },
+    "resultZoom": {
+      "ratioToInitial": 2.3075679011762538,
+      "straightDown": true,
+      "observedViewMatrices": 3
+    },
+    "touchAndAudio": {
+      "contexts": [
+        "running"
+      ],
+      "resumeCalls": 0,
+      "impacts": 31,
+      "peak": 0.1256742626428604,
+      "result": "4の目"
+    },
+    "buttonAndHeight": {
+      "heightMm": 200,
+      "result": "目なし"
+    },
+    "download": {
+      "bytes": 157312,
+      "sampleRate": 48000,
+      "peak": 0.23297119140625
+    },
+    "cacheNames": [
+      "chinchiro-preview-v4.3.0-final"
+    ],
+    "offline": {
+      "canvas": true,
+      "throw": true,
+      "audioImpacts": 20,
+      "contexts": [
+        {
+          "state": "running",
+          "time": 1.232
+        }
+      ],
+      "resumeCalls": 2,
+      "soundLabel": "音あり",
+      "result": "目なし",
+      "settlement": true
+    },
+    "settlement": {
+      "bill": 20000,
+      "allFiveUnits": true,
+      "tiedHifumi": true,
+      "offlinePersistence500": true
+    },
+    "externalRequests": []
+  },
+  "screenshots": [
+    "chrome-monochrome-402x874.png",
+    "chrome-monochrome-dark-402x874.png",
+    "chrome-touch-result-402x874.png",
+    "chrome-offline-402x874.png",
+    "settlement-500-402x874.png",
+    "settlement-1000-402x874.png"
+  ],
+  "chromeVersion": "Chrome/158.0.8127.37",
+  "errors": [],
+  "completedAt": "2026-11-30T07:29:08.428Z"
+}
