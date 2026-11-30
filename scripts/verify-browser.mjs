@@ -79,8 +79,7 @@ const checkPageZoom = async () => {
 const rollWithTouch = async (verifyZoom=false) => {
   const p = await box('#scene');
   await touch('touchStart', p.x, p.y);
-  await delay(300);
-  assert.equal(await evaluate('document.body.classList.contains("holding") && document.getElementById("throw").disabled'), true);
+  await until(() => evaluate('document.body.classList.contains("holding") && document.getElementById("throw").disabled'), 'Long press did not pick up the dice', 3);
   const markerBefore = await evaluate('document.getElementById("hand-marker").style.cssText');
   await touch('touchMove', p.x + 24, p.y + 8);
   assert.notEqual(await evaluate('document.getElementById("hand-marker").style.cssText'), markerBefore, 'Holding follows the finger');
