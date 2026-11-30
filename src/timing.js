@@ -5,12 +5,19 @@ import { FIXED_STEP } from './physics.js';
 // acceleration in metres is 9.81 m/s²; collisions and spin use the same clock.
 export const TIME_SCALE = Math.sqrt(1 / METRES_PER_UNIT);
 export const POST_IMPACT_TIME_SCALE = 2.2;
+const REBOUND = 0.25;
+const TRANSITION = 0.65;
 
-// One shared display clock for animation, Monte Carlo reports and impact audio.
-// Free fall uses real gravity; the bounce/roll portion is deliberately slowed.
+// Keep the first 41 ms after impact on the free-fall clock. Ease into the
+// slower roll, preserving the instantaneous change of velocity at impact.
+// Integrating smoothstep makes renderer, event audio and replay share one clock.
 export function simulationToDisplayTime(simulationSeconds, firstBowlContactTime = null) {
   if (firstBowlContactTime === null || simulationSeconds <= firstBowlContactTime) return simulationSeconds / TIME_SCALE;
-  return firstBowlContactTime / TIME_SCALE + (simulationSeconds - firstBowlContactTime) / POST_IMPACT_TIME_SCALE;
+  const afterRebound = simulationSeconds - firstBowlContactTime - REBOUND;
+  if (afterRebound <= 0) return simulationSeconds / TIME_SCALE;
+  const u = Math.min(1, afterRebound / TRANSITION);
+  const integratedEase = TRANSITION * u ** 3 * (1 - 0.5 * u) + Math.max(0, afterRebound - TRANSITION);
+  return simulationSeconds / TIME_SCALE + integratedEase * (1 / POST_IMPACT_TIME_SCALE - 1 / TIME_SCALE);
 }
 
 const clocks = new WeakMap();
@@ -26,8 +33,10 @@ export function advanceSimulation(simulation, wallSeconds) {
   state.budget += Math.min(wallSeconds, 0.1);
   while (true) {
     const before = simulation.getDiagnostics?.();
-    const rate = before?.firstBowlContactTime != null ? POST_IMPACT_TIME_SCALE : TIME_SCALE;
-    const wallStep = FIXED_STEP / rate;
+    const wallStep = before?.firstBowlContactTime != null
+      ? simulationToDisplayTime(before.elapsed + FIXED_STEP, before.firstBowlContactTime)
+        - simulationToDisplayTime(before.elapsed, before.firstBowlContactTime)
+      : FIXED_STEP / TIME_SCALE;
     if (state.budget + 1e-12 < wallStep) break;
     simulation.step(FIXED_STEP);
     state.budget = Math.max(0, state.budget - wallStep);

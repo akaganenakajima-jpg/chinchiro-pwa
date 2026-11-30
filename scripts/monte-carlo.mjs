@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { freemem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { BOWL, createSimulation } from '../src/physics.js';
 import { releaseVelocity, throwVelocity, releaseSpin } from '../src/gesture.js';
@@ -29,8 +30,9 @@ const scenarioCounts = Object.fromEntries((args.counts || '').split(',').filter(
 const seedBase = positiveInteger('seed', 10000);
 const progressEvery = positiveInteger('progress', 100);
 const scenarios = (args.scenarios || 'safe,aggressive').split(',');
-const heights = (args.heights || '125').split(',').map(Number);
-assert.ok(heights.length && new Set(heights).size === heights.length && heights.every(height => [100, 125, 150].includes(height)), 'heights must be unique selections of100,125,150 millimetres');
+const heights = (args.heights || String(DIMENSIONS_MM.holdHeight)).split(',').map(Number);
+assert.ok(heights.length && new Set(heights).size === heights.length && heights.every(height => Number.isInteger(height) && height >= DIMENSIONS_MM.minHoldHeight && height <= DIMENSIONS_MM.maxHoldHeight && (height - DIMENSIONS_MM.minHoldHeight) % 5 === 0), 'heights must be unique allowed heights in5mm steps');
+assert.ok(heights.length === 1 || Math.max(count, ...Object.values(scenarioCounts)) <= 20000, 'multi-height counts must not overlap the20000-seed spacing');
 const scenariosAvailable = {
   quiet: { speed: [0, 0], description: 'Release without a swipe; finger position uniformly sampled in scene-plane square +/-2.5.' },
   safe: { speed: [0, 3], description: 'Slow movement: raw finger-plane speed uniform 0–3 scene units/s.' },
@@ -75,16 +77,20 @@ function quantile(values, fraction) {
 function summarize(trials) {
   const kinds = { valid: 0, shonben: 0, cocked: 0 };
   const faces = [0, 0, 0, 0, 0, 0];
+  const facesByDie = Array.from({ length: 3 }, () => [0, 0, 0, 0, 0, 0]);
   const directions = Array.from({ length: 8 }, () => ({ count: 0, shonben: 0 }));
   const speedBins = [{ range: [0, 3], count: 0, shonben: 0 }, { range: [12, 14], count: 0, shonben: 0 }, { range: [14, 17], count: 0, shonben: 0 }, { range: [17, 21], count: 0, shonben: 0 }];
   const rotations = trials.flatMap(t => t.rotationTurns);
+  const initialSpins = trials.flatMap(t => t.initialSpinRadiansPerSimulationSecond);
+  const openingSpins = trials.flatMap(t => t.openingSpinDeltaRadiansPerSimulationSecond);
+  const preContactTurns = trials.flatMap(t => t.preFirstBowlContactTurns);
   const postContactPaths = trials.flatMap(t => t.postContactPathMm);
   const floorPaths = trials.flatMap(t => t.floorPathMm);
   const horizontalRetained = trials.filter(t => Math.hypot(t.input.velocity.x, t.input.velocity.z) > 1e-9)
     .map(t => Math.hypot(t.input.releaseApplied.x, t.input.releaseApplied.z) / Math.hypot(t.input.velocity.x, t.input.velocity.z));
   for (const t of trials) {
     kinds[t.kind]++;
-    if (t.kind === 'valid') t.values.forEach(value => faces[value - 1]++);
+    if (t.kind === 'valid') t.values.forEach((value, die) => { faces[value - 1]++; facesByDie[die][value - 1]++; });
     if (Math.hypot(t.input.velocity.x, t.input.velocity.z) > 1e-9) {
       const uiDirection = Math.atan2(t.input.velocity.x, -t.input.velocity.z);
       const normalizedDirection = (uiDirection % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
@@ -113,11 +119,14 @@ function summarize(trials) {
     displayUntilStabilityWindowSeconds: { mean: average(trials.map(t => t.displayUntilStabilityWindowSeconds)), p95: quantile(trials.map(t => t.displayUntilStabilityWindowSeconds), 0.95) },
     pathsMm: { postContactMeanPerDie: average(postContactPaths), postContactMedianPerDie: quantile(postContactPaths, 0.5), floorMeanPerDie: average(floorPaths), floorMedianPerDie: quantile(floorPaths, 0.5), floorP10PerDie: quantile(floorPaths, 0.1) },
     turns: { mean: average(rotations), median: quantile(rotations, 0.5), belowHalf: rotations.filter(n => n < 0.5).length, diceCount: rotations.length },
+    initialSpin: { meanRadiansPerSimulationSecond: average(initialSpins), meanAddedOpeningRadiansPerSimulationSecond: average(openingSpins) },
+    preFirstBowlContactTurns: { mean: average(preContactTurns), median: quantile(preContactTurns, 0.5) },
     contactsDiceMean: average(trials.map(t => t.contactsDice)),
     contactsBowlMean: average(trials.map(t => t.contactsBowl)),
     reboundsMean: average(trials.map(t => t.rebounds)),
     horizontalLaunchRetained: { mean: average(horizontalRetained), min: horizontalRetained.length ? Math.min(...horizontalRetained) : null, zeroCount: horizontalRetained.filter(value => value < 1e-9).length, sampleCount: horizontalRetained.length },
     faceCountsOnValid: faces,
+    faceCountsByDieOnValid: facesByDie,
     directionBins: directions,
     directionBinsConvention: 'Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.',
     rawSpeedBins: speedBins,
@@ -143,7 +152,8 @@ const normalizedHashes = Object.fromEntries(await Promise.all(Object.keys(hashes
   createHash('sha256').update((await readFile(resolve(root, path), 'utf8')).replace(/\r\n/g, '\n')).digest('hex'),
 ])));
 const report = {
-  status: 'running', createdAt: new Date().toISOString(), node: process.version,
+  status: 'running', modelVersion: args.version || JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8')).version,
+  createdAt: new Date().toISOString(), node: process.version,
   sourceSha256: hashes, sourceSha256LfNormalized: normalizedHashes, commandArguments: args,
   dimensionsMm: DIMENSIONS_MM, mmPerUnit: MM_PER_UNIT, timeScale: TIME_SCALE,
   actualGravityMps2: 9.81 * METRES_PER_UNIT * TIME_SCALE ** 2,
@@ -160,7 +170,7 @@ const report = {
 for (const candidate of candidates) {
   assert.ok(typeof candidate.name === 'string' && candidate.config && typeof candidate.config === 'object');
   for (const heightMm of heights) {
-  const heightSeedBase = seedBase + [100, 125, 150].indexOf(heightMm) * 100000;
+  const heightSeedBase = seedBase + (heightMm - 100) / 5 * 20000;
   const releaseHeight = toSceneUnits(heightMm);
   for (const scenario of scenarios) {
     const distribution = scenariosAvailable[scenario];
@@ -205,14 +215,23 @@ for (const candidate of candidates) {
         assert.ok(sim.roll({ strength: distribution.buttonStrength, direction, height: releaseHeight }));
       }
       const releaseApplied = { ...sim.dice[1].velocity };
+      const appliedAngularVelocities = sim.dice.map(body => ({ ...body.angularVelocity }));
+      const initialSpinRadiansPerSimulationSecond = sim.dice.map(body => body.angularVelocity.length());
+      const openingSpinDeltaRadiansPerSimulationSecond = appliedAngularVelocities.map(v => Math.hypot(v.x - angularVelocity.x, v.y - angularVelocity.y, v.z - angularVelocity.z));
       const hasContact = [false, false, false], postContactPath = [0, 0, 0], floorPath = [0, 0, 0];
+      const preFirstBowlContactRotation = [0, 0, 0];
+      let hasFirstBowlContact = false;
       const previousPositions = sim.dice.map(body => ({ ...body.position }));
       const nearFloor = p => p.y <= bowl.diceSize * 1.5 && Math.hypot(p.x, p.z) <= bowl.topRadius;
-      sim.dice.forEach((body, die) => body.addEventListener('collide', () => { hasContact[die] = true; }));
+      sim.dice.forEach((body, die) => body.addEventListener('collide', event => {
+        hasContact[die] = true;
+        if (event.body.material?.name === 'ceramic') hasFirstBowlContact = true;
+      }));
       let steps = 0;
       while (!sim.getResult() && steps < 2400) {
         sim.step(1 / 120);
         sim.dice.forEach((body, die) => {
+          if (!hasFirstBowlContact) preFirstBowlContactRotation[die] += body.angularVelocity.length() / 120;
           const previous = previousPositions[die], position = body.position;
           const distance = Math.hypot(position.x - previous.x, position.z - previous.z);
           if (hasContact[die]) {
@@ -227,7 +246,7 @@ for (const candidate of candidates) {
       const result = sim.getResult(), d = sim.getDiagnostics();
       const exitEvents = d.exitEvents || [];
       trials.push({
-        seed, input: { rawSpeed: speed, direction, midpointXFraction, midpointZFraction, samples, position, heldPosition, velocity, angularVelocity, releaseApplied, ...(distribution.buttonStrength === undefined ? {} : {buttonStrength: distribution.buttonStrength}) },
+        seed, input: { rawSpeed: speed, direction, midpointXFraction, midpointZFraction, samples, position, heldPosition, velocity, angularVelocity, releaseApplied, appliedAngularVelocities, ...(distribution.buttonStrength === undefined ? {} : {buttonStrength: distribution.buttonStrength}) },
         kind: result.kind, values: result.values,
         entered: d.entered, escapedBeforeEntry: d.escapedBeforeEntry,
         contactBeforeAllEntered: d.contactBeforeAllEntered,
@@ -235,6 +254,8 @@ for (const candidate of candidates) {
         escapedWithoutContact: exitEvents.some(event => event.dieContactsDice + event.dieContactsBowl === 0),
         contactsDice: d.contactsDice, contactsBowl: d.contactsBowl, rebounds: d.rebounds,
         elapsed: d.elapsed, rotationTurns: d.rotationTotal.map(r => r / (2 * Math.PI)),
+        initialSpinRadiansPerSimulationSecond, openingSpinDeltaRadiansPerSimulationSecond,
+        preFirstBowlContactTurns: preFirstBowlContactRotation.map(rotation => rotation / (2 * Math.PI)),
         firstBowlContactTime: d.firstBowlContactTime,
         displaySeconds: simulationToDisplayTime(d.elapsed, d.firstBowlContactTime),
         stableSeconds: d.stableSeconds,
@@ -248,7 +269,7 @@ for (const candidate of candidates) {
       if ((i + 1) % progressEvery === 0 || i + 1 === scenarioCount) {
         const summary = summarize(trials);
         batches.push({ through: i + 1, shonben: summary.kinds.shonben, rate: summary.shonbenRate, wilson95: summary.shonbenWilson95, cocked: summary.kinds.cocked });
-        console.log(JSON.stringify({ candidate: candidate.name, heightMm, scenario, done: i + 1, total: scenarioCount, shonben: summary.kinds.shonben, cocked: summary.kinds.cocked, entryViolations: summary.escapedBeforeEntry, meanSeconds: summary.seconds.mean, wallSeconds: (Date.now() - started) / 1000 }));
+        console.log(JSON.stringify({ candidate: candidate.name, heightMm, scenario, done: i + 1, total: scenarioCount, shonben: summary.kinds.shonben, cocked: summary.kinds.cocked, entryViolations: summary.escapedBeforeEntry, meanSeconds: summary.seconds.mean, wallSeconds: (Date.now() - started) / 1000, systemFreeMiB: Math.floor(freemem()/1048576), rssMiB: Math.floor(process.memoryUsage().rss/1048576) }));
         report.inProgress = { candidate: candidate.name, config: candidate.config, bowl, heightMm, scenario, seedRange: [heightSeedBase, seed], summary, batches, trials };
         await mkdir(dirname(output), { recursive: true });
         await writeFile(output, JSON.stringify(report, null, 2) + '\n');

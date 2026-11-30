@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createSceneFraming } from '../src/camera.js';
+import { createSceneFraming, createCameraDirector } from '../src/camera.js';
 
 const bowl = { topRadius: 2.8, wallThickness: 0.18, height: 1, diceSize: 0.55 };
 function setup(aspect = 370 / 315) {
@@ -68,4 +68,112 @@ test('next throw smoothly restores original view without clipping', () => {
   }
   assert.ok(Math.abs(camera.zoom - 1) < 1e-8);
   assert.ok(camera.position.distanceTo(new THREE.Vector3(0, 9, 7)) < 1e-8);
+});
+
+function diceCorners(dice) {
+  const half = Math.sqrt(3) * bowl.diceSize / 2;
+  return dice.flatMap(die => [-half, half].flatMap(x => [-half, half].flatMap(y => [-half, half].map(z => die.position.clone().add(new THREE.Vector3(x, y, z))))));
+}
+
+test('valid result cuts straight overhead and enlarges without moving any dice', () => {
+  const { camera, dice } = setup(370 / 341);
+  dice.forEach((die, i) => { die.quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i, 0)); });
+  const director = createCameraDirector(camera, bowl, dice);
+  const original = dice.map(die => die.position.toArray());
+  const orientations = dice.map(die => die.quaternion.toArray());
+  const beforeZoom = camera.zoom;
+  director.showResult('valid');
+  assert.equal(camera.zoom, beforeZoom, 'magnification starts at the prior zoom');
+  assert.deepEqual(camera.position.toArray(), [0, 12, 0], 'cut immediately to the fixed bowl-centred position');
+  assert.ok(camera.getWorldDirection(new THREE.Vector3()).distanceTo(new THREE.Vector3(0, -1, 0)) < 1e-12);
+  assert.equal(director.isAnimating(), true);
+  director.update(1 / 60);
+  assert.ok(camera.zoom < 3.3, 'zoom progresses rather than jumping to its maximum');
+  for (let i = 0; i < 40; i++) { director.update(1 / 60); assertVisible(camera, diceCorners(dice)); }
+  assert.equal(director.isAnimating(), false);
+  assert.ok(camera.zoom > 2, 'all three normal dice are enlarged at least twice');
+  assert.ok(camera.getWorldDirection(new THREE.Vector3()).y < -0.99, 'camera sees actual top faces');
+  assert.deepEqual(dice.map(die => die.position.toArray()), original, 'camera leaves the physical positions untouched');
+  assert.deepEqual(dice.map(die => die.quaternion.toArray()), orientations, 'camera leaves the physical top faces untouched');
+});
+
+test('every result uses the same exact overhead pose from the cut through zoom and resize', () => {
+  const { camera, dice } = setup(370 / 341);
+  const director = createCameraDirector(camera, bowl, dice);
+  let fixedRotation;
+  for (const side of [-1, 1]) {
+    director.reset();
+    dice.forEach((die, i) => die.position.set(side * (1.1 + i * 0.4), 0.275 + i * 0.2, side * (0.6 + i * 0.35)));
+    director.showResult('valid');
+    fixedRotation ??= camera.quaternion.toArray();
+    let previousZoom = camera.zoom;
+    for (let frame = 0; frame < 45; frame++) {
+      assert.deepEqual(camera.position.toArray(), [0, 12, 0]);
+      assert.deepEqual(camera.quaternion.toArray(), fixedRotation);
+      assert.deepEqual(camera.up.toArray(), [0, 0, -1]);
+      assert.ok(camera.getWorldDirection(new THREE.Vector3()).distanceTo(new THREE.Vector3(0, -1, 0)) < 1e-12);
+      assertVisible(camera, diceCorners(dice));
+      assert.ok(camera.zoom >= previousZoom, 'only monotonic magnification occurs after the cut');
+      previousZoom = camera.zoom;
+      director.update(1 / 60);
+    }
+    assert.ok(camera.zoom > 1, 'off-centre results still enlarge when space permits');
+    camera.left = -4.2 * 0.6; camera.right = 4.2 * 0.6;
+    director.resize();
+    assert.deepEqual(camera.position.toArray(), [0, 12, 0]);
+    assert.deepEqual(camera.quaternion.toArray(), fixedRotation);
+    assertVisible(camera, diceCorners(dice));
+    director.update(0, true);
+    assert.deepEqual(camera.position.toArray(), [0, 12, 0]);
+    assert.deepEqual(camera.quaternion.toArray(), fixedRotation);
+    assertVisible(camera, diceCorners(dice));
+    camera.left = -4.2 * 370 / 341; camera.right = 4.2 * 370 / 341;
+  }
+});
+
+test('result framing keeps all three dice visible in compact and wide viewports', () => {
+  for (const aspect of [0.65, 370 / 341, 1.8]) {
+    const { camera, dice } = setup(aspect);
+    dice[0].position.set(-2, 0.275, -1.5);
+    dice[1].position.set(1.8, 0.275, 1.5);
+    const director = createCameraDirector(camera, bowl, dice);
+    director.showResult('valid'); director.update(0, true);
+    assertVisible(camera, diceCorners(dice));
+    assert.equal(director.isAnimating(), false, 'reduced motion arrives without tweening');
+    camera.left = -4.2 * 0.6; camera.right = 4.2 * 0.6;
+    director.resize();
+    assertVisible(camera, diceCorners(dice));
+  }
+});
+
+test('invalid results retain context and interaction reset restores a fixed camera', () => {
+  for (const kind of ['shonben', 'cocked']) {
+    const { camera, dice } = setup();
+    const director = createCameraDirector(camera, bowl, dice);
+    director.showResult('valid'); director.update(0, true);
+    dice[0].position.set(10, 0.275, 12);
+    director.showResult(kind);
+    assertVisible(camera, corners(dice));
+    assert.ok(camera.zoom < 1, 'invalid result preserves the outside die and bowl');
+    director.reset();
+    assert.equal(camera.zoom, 1);
+    assert.ok(camera.position.distanceTo(new THREE.Vector3(0, 9, 7)) < 1e-10);
+    assert.equal(director.isAnimating(), false);
+  }
+});
+
+test('20 cm held dice and the bowl fit before the fixed input projection is captured', () => {
+  const { camera, dice } = setup(370 / 341);
+  const physicalBowl = { ...bowl, bottomRadius: 2.3, height: 85 / (15 / 0.55) };
+  const director = createCameraDirector(camera, physicalBowl, dice);
+  const height = 200 / (15 / 0.55);
+  director.prepareHold(height);
+  const fixedPosition = camera.position.clone(), fixedZoom = camera.zoom;
+  for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) {
+    dice.forEach(die => die.position.set(x, height, z));
+    assertVisible(camera, diceCorners(dice));
+  }
+  director.update(1 / 60);
+  assert.equal(camera.zoom, fixedZoom);
+  assert.deepEqual(camera.position.toArray(), fixedPosition.toArray(), 'held camera cannot produce a false swipe');
 });

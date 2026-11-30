@@ -25,13 +25,10 @@
         <div class="scene-hint" id="scene-hint">器を長押しして、つかむ。</div>
         <div id="scene-error" hidden role="alert">3D画面を表示できませんでした。Safariなどの新しいブラウザで開き直してください。<a href="./index.html">割り勘に戻る</a></div>
       </section>
-      <fieldset class="height-picker" id="height-controls">
-        <legend>内底からの高さ</legend>
-        <div class="height-options">
-          <label for="height-100"><input id="height-100" type="radio" name="drop-height" value="100"><span>10 <small>cm</small></span></label>
-          <label for="height-125"><input id="height-125" type="radio" name="drop-height" value="125" checked><span>12.5 <small>cm</small><small class="height-default">標準</small></span></label>
-          <label for="height-150"><input id="height-150" type="radio" name="drop-height" value="150"><span>15 <small>cm</small></span></label>
-        </div>
+      <fieldset class="height-picker" id="height-controls" aria-labelledby="height-title">
+        <div class="height-title"><label id="height-title" for="drop-height">内底からの高さ</label><output id="height-label" for="drop-height">15 cm</output></div>
+        <input id="drop-height" type="range" name="drop-height" min="100" max="200" value="150" step="5" aria-valuetext="15センチメートル">
+        <div class="scale-labels" aria-hidden="true"><span>10 cm</span><span>20 cm</span></div>
       </fieldset>
       <section class="result-card" aria-live="polite" aria-atomic="true">
         <div class="face-list" id="faces" aria-label="出目はまだありません"><span>—</span><span>—</span><span>—</span></div>

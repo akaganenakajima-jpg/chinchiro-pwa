@@ -62,7 +62,18 @@ test('the first collision switches display speed at a fixed step independently o
   assert.equal(run(1 / 60), run(1 / 15));
   assert.equal(simulationToDisplayTime(0.05, 0.1), 0.05 / TIME_SCALE);
   assert.equal(simulationToDisplayTime(0.1, 0.1), 0.1 / TIME_SCALE);
-  assert.equal(simulationToDisplayTime(2.3, 0.1), 0.1 / TIME_SCALE + (2.3 - 0.1) / POST_IMPACT_TIME_SCALE);
+  const lateFrame = simulationToDisplayTime(2.3, 0.1) - simulationToDisplayTime(2.2, 0.1);
+  assert.ok(Math.abs(lateFrame - 0.1 / POST_IMPACT_TIME_SCALE) < 1e-12);
+});
+
+test('the rebound leaves the bowl at the same clock speed as the incoming die and eases into rolling', () => {
+  const impact = 0.9, dt = 1 / 120;
+  const rateAt = t => dt / (simulationToDisplayTime(impact + t + dt, impact) - simulationToDisplayTime(impact + t, impact));
+  assert.ok(Math.abs(rateAt(0) - TIME_SCALE) < 1e-9);
+  assert.ok(Math.abs(rateAt(0.2) - TIME_SCALE) < 1e-9);
+  assert.ok(rateAt(0.45) < TIME_SCALE && rateAt(0.45) > rateAt(0.65));
+  assert.ok(rateAt(0.65) > POST_IMPACT_TIME_SCALE);
+  assert.ok(Math.abs(rateAt(1) - POST_IMPACT_TIME_SCALE) < 1e-9);
 });
 
 test('display pacing preserves the physical trajectory and clears the contact clock on a new throw', () => {

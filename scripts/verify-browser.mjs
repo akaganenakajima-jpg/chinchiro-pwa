@@ -44,7 +44,7 @@ const evaluate = async expression => {
 const box = async selector => evaluate(`(() => { const e=document.querySelector(${JSON.stringify(selector)}); if(!e)throw Error('Missing target'); e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height}; })()`);
 const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 6, radiusY: 6, force: 1 }] });
 const tap = async selector => { const p = await box(selector); await touch('touchStart', p.x, p.y); await delay(35); await touch('touchEnd'); };
-const settled = () => until(() => evaluate(`!document.body.classList.contains('rolling') && /[1-6]/.test(document.getElementById('faces')?.textContent||'')`), 'Throw did not settle', 15);
+const settled = () => until(() => evaluate(`!document.body.classList.contains('rolling') && !!document.querySelector('.result-card')?.dataset.kind`), 'Throw did not settle', 15);
 const screenshot = async filename => {
   await evaluate('window.scrollTo(0,0)');
   await delay(100);
@@ -100,6 +100,23 @@ try {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__documentId=crypto.randomUUID();
+    // Read the main canvas projection as submitted to WebGL. Shadow-map passes use another framebuffer.
+    const matrices=new WeakMap(),gl=WebGL2RenderingContext.prototype;
+    window.__resultViews=[];
+    const nativeLocation=gl.getUniformLocation, nativeMatrix=gl.uniformMatrix4fv;
+    gl.getUniformLocation=function(program,name){
+      const location=nativeLocation.call(this,program,name);
+      if(location && (name==='projectionMatrix'||name==='viewMatrix'))matrices.set(location,name);
+      return location;
+    };
+    gl.uniformMatrix4fv=function(location,transpose,values,...rest){
+      if(matrices.has(location) && !this.getParameter(this.FRAMEBUFFER_BINDING) && values[15]===1){
+        if(matrices.get(location)==='projectionMatrix')window.__cameraScale=values[5];
+        else if(document.querySelector('#scene')?.dataset.cameraView==='result' && window.__resultViews.length<200)
+          window.__resultViews.push(Array.from(values));
+      }
+      return nativeMatrix.call(this,location,transpose,values,...rest);
+    };
     window.__audioProbe={contexts:[],resumeCalls:0,starts:[]};
     const Native=window.AudioContext;
     if(Native)window.AudioContext=class extends Native{
@@ -109,16 +126,38 @@ try {
         source.start=(when,...args)=>{const samples=source.buffer?.getChannelData(0);let peak=0;if(samples)for(const v of samples)peak=Math.max(peak,Math.abs(v));window.__audioProbe.starts.push({when,peak,duration:source.buffer?.duration,state:this.state});return start(when,...args);};return source;}
     };` });
   await send('Page.navigate', { url: target });
+  if (process.env.VERIFY_LOCAL_UPGRADE === '1') {
+    assert.equal(new URL(target).hostname,'127.0.0.1');
+    await until(()=>evaluate('!!navigator.serviceWorker.controller'),'Legacy worker did not take control');
+    const previousCaches=await evaluate('caches.keys()');
+    assert.ok(previousCaches.some(name=>name.includes('v4.2.0')));
+    const installingDocument=await evaluate('__documentId');
+    await send('Page.reload',{ignoreCache:false});
+    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(installingDocument)} && document.readyState==='complete' && !!navigator.serviceWorker.controller`),'A returning visit did not open under the legacy worker');
+    await evaluate('localStorage.setItem("chinchiro",JSON.stringify({total:20000,unit:1000,n:4,p:Array.from({length:20},(_,i)=>({name:i===2?"保存確認":String.fromCharCode(65+i),r:[1,5,10,10][i]??5}))}))');
+    const legacyDocument=await evaluate('__documentId');
+    const response=await fetch(new URL('/__activate_test_release',target),{method:'POST'});
+    assert.equal(response.status,204);
+    await evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)').catch(()=>{});
+    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && document.querySelector('#drop-height')?.max==='200'`),'The legacy client did not update to v4.3');
+    const nextCaches=await evaluate('caches.keys()');
+    assert.ok(nextCaches.some(name=>name.includes('v4.3.0-final')));
+    assert.ok(!nextCaches.some(name=>name.includes('v4.2.0')));
+    assert.equal(await evaluate('JSON.parse(localStorage.getItem("chinchiro")).p[2].name'),'保存確認');
+    report.checks.cacheUpgrade={previousCaches,nextCaches,persistedName:true,automaticReload:true};
+  }
   await until(() => evaluate('document.readyState==="complete" && !!document.querySelector("#scene canvas") && !document.getElementById("throw").disabled'), '3D app did not become ready');
   const layout = await evaluate(`({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth,
-    selected:document.querySelector('input[name="drop-height"]:checked').value,
+    selected:document.querySelector('input[type="range"][min="100"][max="200"]')?.value,
     scene:{width:document.getElementById('scene').clientWidth,height:document.getElementById('scene').clientHeight},
     header:document.querySelector('.game-header').getBoundingClientRect().bottom,
     footer:document.querySelector('.game-footer').getBoundingClientRect().top,
     controlsBottom:document.querySelector('.how-to').getBoundingClientRect().bottom})`);
-  assert.equal(layout.width, 402); assert.equal(layout.height, 874); assert.equal(layout.dpr, 1); assert.equal(layout.overflow, false); assert.equal(layout.selected, '125');
+  assert.equal(layout.width, 402); assert.equal(layout.height, 874); assert.equal(layout.dpr, 1); assert.equal(layout.overflow, false); assert.equal(layout.selected, '150', 'Height slider defaults to 15 cm');
   assert.ok(layout.controlsBottom <= layout.footer, 'Footer does not cover controls');
   report.checks.layout = layout;
+  const fullViewScale = await evaluate('window.__cameraScale');
+  assert.ok(fullViewScale > 0, 'A rendered orthographic projection was observed');
   await screenshot('chrome-monochrome-402x874.png');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await screenshot('chrome-monochrome-dark-402x874.png');
@@ -126,15 +165,34 @@ try {
   await tap('#sound-toggle'); assert.equal(await evaluate('document.getElementById("sound-toggle").getAttribute("aria-pressed")'), 'false');
   await tap('#sound-toggle'); assert.equal(await evaluate('document.getElementById("sound-toggle").getAttribute("aria-pressed")'), 'true');
   await rollWithTouch();
+  for(let retry=0; retry<4 && await evaluate("document.querySelector('.result-card').dataset.kind!=='valid'"); retry++) await rollWithTouch();
+  assert.equal(await evaluate("document.querySelector('.result-card').dataset.kind"),'valid');
+  await until(() => evaluate(`window.__cameraScale > ${fullViewScale * 1.13}`),'Valid result did not enlarge in WebGL',4);
+  await until(() => evaluate("document.querySelector('#scene').dataset.cameraMoving==='false'"),'Result zoom did not settle',7);
+  const resultScale=await evaluate('window.__cameraScale');
+  const resultViews=await evaluate('window.__resultViews');
+  const topView=[1,0,0,0, 0,0,1,0, 0,-1,0,0, 0,0,-12,1];
+  assert.ok(resultViews.length>0,'No result view matrix was captured');
+  for (const view of resultViews) assert.ok(view.every((v,i)=>Math.abs(v-topView[i])<0.0001),'Result camera must stay directly above the centre throughout zoom');
+  report.checks.resultZoom={ratioToInitial:resultScale/fullViewScale,straightDown:true,observedViewMatrices:resultViews.length};
   const sound = await evaluate(`({contexts:__audioProbe.contexts.map(c=>c.state),resumeCalls:__audioProbe.resumeCalls,impacts:__audioProbe.starts.length,peak:Math.max(0,...__audioProbe.starts.map(s=>s.peak)),result:document.getElementById('result-title').textContent})`);
   assert.ok(sound.impacts > 0 && sound.peak > 0, 'Real audio buffers must be scheduled');
   assert.ok(sound.contexts.includes('running'), 'AudioContext must run following actual touch');
   report.checks.touchAndAudio = sound;
   await screenshot('chrome-touch-result-402x874.png');
-  await tap('label[for="height-150"]');
-  assert.equal(await evaluate('document.querySelector("input[name=drop-height]:checked").value'), '150');
+  const surface=await box('#scene');
+  await touch('touchStart',surface.x,surface.y);
+  await until(() => evaluate("document.body.classList.contains('holding')"),'A new hold after the close-up did not start');
+  assert.ok(await evaluate('window.__cameraScale') < resultScale, 'A new hold restores an overview');
+  await touch('touchEnd'); await settled();
+  const slider='input[type="range"][min="100"][max="200"]';
+  const adjust=await box(slider);
+  await touch('touchStart',adjust.x,adjust.y);
+  await touch('touchMove',adjust.x+adjust.width/2-1,adjust.y);
+  await touch('touchEnd');
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(slider)}).value`), '200');
   await tap('.button-mode > summary'); await tap('#throw'); await settled();
-  report.checks.buttonAndHeight = { height: 150, result: await evaluate('document.getElementById("result-title").textContent') };
+  report.checks.buttonAndHeight = { heightMm: 200, result: await evaluate('document.getElementById("result-title").textContent') };
   await tap('.button-mode > summary');
   await tap('.how-to > summary'); await tap('#save-audio');
   await until(() => downloadEvents.some(event => event.method === 'Browser.downloadProgress' && event.params.state === 'completed'), 'WAV download did not complete');
@@ -164,6 +222,24 @@ try {
   await tap('.back-link');
   await until(() => evaluate('location.pathname.endsWith("index.html") && document.body.innerText.includes("会計")'), 'Offline settlement page did not open');
   report.checks.offline.settlement = true;
+  const settleInput=async(selector,value)=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(String(value))};e.dispatchEvent(new Event('change',{bubbles:true}));return e.value})()`);
+  await settleInput('#total',18400);
+  assert.equal(await evaluate('document.querySelector("#sum").textContent'),'合計 18,400円');
+  await settleInput('#total',20000);
+  await settleInput('#count',4);
+  for(const [i,role] of [1,5,10,10].entries()) await settleInput(`#rows .person:nth-child(${i+1}) select`,role);
+  const payments=()=>evaluate("Array.from(document.querySelectorAll('#rows .money'),e=>Number(e.firstChild.textContent.replace(/[^0-9]/g,'')))");
+  for(const [unit,expected] of [[1,[1250,3750,7500,7500]],[10,[1250,3750,7500,7500]],[100,[1200,3800,7500,7500]],[500,[1000,4000,7500,7500]],[1000,[1000,3000,8000,8000]]]){
+    await settleInput('#unit',unit);
+    assert.deepEqual(await payments(),expected,`Actual settlement UI at ${unit} yen`);
+    if(unit===500||unit===1000)await screenshot(`settlement-${unit}-402x874.png`);
+  }
+  await settleInput('#unit',500);
+  const previousDocument=await evaluate('__documentId');
+  await send('Page.reload',{ignoreCache:false});
+  await until(()=>evaluate(`window.__documentId!==${JSON.stringify(previousDocument)} && document.querySelector('#unit')?.value==='500'`),'500 yen selection did not persist offline');
+  assert.deepEqual(await payments(),[1000,4000,7500,7500]);
+  report.checks.settlement={bill:20000,allFiveUnits:true,tiedHifumi:true,offlinePersistence500:true};
   assert.equal(errors.length, 0, 'No uncaught browser errors');
   const origin = new URL(target).origin;
   report.checks.externalRequests = network.filter(request => /^https?:/.test(request.url) && new URL(request.url).origin !== origin);

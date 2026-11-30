@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+function load(file = 'index.html', stored = null, countSearch = false) {
+  const html = fs.readFileSync(file, 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const ctx = vm.createContext({ document: { getElementById() {} }, localStorage: { getItem: () => stored && JSON.stringify(stored) } });
+  let core=script.slice(0, script.indexOf('function render()'));
+  if(countSearch)core=core.replace('function share(j,remaining,previous){','function share(j,remaining,previous){globalThis.shareCalls=(globalThis.shareCalls||0)+1;');
+  vm.runInContext(core, ctx);
+  return { html, ctx, calculate(total, unit, roles) {
+    const p = Array.from({ length: 20 }, (_, i) => ({ name: String(i), r: roles[i] ?? 5 }));
+    return vm.runInContext(`state=${JSON.stringify({ total, unit, n: roles.length, p })};calc()`, ctx);
+  } };
+}
+
+test('equal Hifumi payments retain requested units in the reported 20,000 yen case', () => {
+  const app = load();
+  const expected = { 1: [1250,3750,7500,7500], 10: [1250,3750,7500,7500],
+    100: [1200,3800,7500,7500], 500: [1000,4000,7500,7500], 1000: [1000,3000,8000,8000] };
+  for (const unit of [1,10,100,500,1000]) {
+    assert.deepEqual(Array.from(app.calculate(20000, unit, [1,5,10,10])), expected[unit], `${unit} yen unit`);
+  }
+});
+
+test('one yen remainder can use another role without breaking equal Hifumi payments', () => {
+  const app = load();
+  const expected = { 1: [1250,3751,7500,7500], 10: [1250,3751,7500,7500],
+    100: [1201,3800,7500,7500], 500: [1001,4000,7500,7500], 1000: [1000,3001,8000,8000] };
+  for (const unit of [1,10,100,500,1000]) {
+    assert.deepEqual(Array.from(app.calculate(20001, unit, [1,5,10,10])), expected[unit]);
+  }
+});
+
+test('a sub-unit remainder may be shared between entire roles to preserve equality', () => {
+  const app = load();
+  assert.deepEqual(Array.from(app.calculate(205,10,[1,1,5,5,5])),[11,11,61,61,61]);
+});
+
+test('20-person remainder searches prune unaffordable later roles without changing payments', t => {
+  const cases=[
+    {total:3997,counts:[2,2,2,2,2,2,2,3,3],expected:[58,58,58,58,58,58,59,59,59,59,59,59,59,59,59,59,59,1000,1000,1000]},
+    {total:9997,counts:[1,2,2,2,2,2,2,2,2,3],expected:[90,90,90,90,90,90,90,91,91,91,91,1000,1000,1000,1000,1000,1000,1001,1001,1001]},
+  ];
+  for(const file of ['index.html','preview/index.html'])for(const sample of cases){
+    const app=load(file,null,true);
+    const roles=sample.counts.flatMap((count,index)=>Array(count).fill(index+1));
+    const start=performance.now();
+    const a=app.calculate(sample.total,1000,roles);
+    const elapsed=performance.now()-start;
+    assert.deepEqual(Array.from(a),sample.expected);
+    // A deterministic work bound avoids flaky wall-clock limits on busy CI.
+    assert.ok(app.ctx.shareCalls<1000,`searched ${app.ctx.shareCalls} states`);
+    t.diagnostic(`${file} / ${sample.total} yen: ${elapsed.toFixed(2)} ms, ${app.ctx.shareCalls} search calls`);
+  }
+});
+
+test('indivisible equal roles keep the selected unit with at most one-unit difference and an explanation', () => {
+  const app = load();
+  for (const unit of [1,10,100,500,1000]) for (const total of [1,19999,20000,20001]) {
+    const a = app.calculate(total, unit, [5,5,5]);
+    assert.equal(a.reduce((x,y) => x+y, 0), total);
+    assert.ok(Math.max(...a)-Math.min(...a) <= unit);
+    if (total % 3) assert.ok(vm.runInContext('settlementNotice', app.ctx).includes('同じ役'));
+    if (total % unit === 0) a.forEach(x => assert.equal(x % unit, 0));
+  }
+});
+
+test('500 yen selection, restored settings, explanation and copied explanation are wired in both pages', () => {
+  for (const file of ['index.html','preview/index.html']) {
+    const { html } = load(file);
+    assert.match(html, /value="500">500円単位/);
+    assert.match(html, /\[1,10,100,500,1000\]\.includes\(state.unit\)/);
+    assert.match(html, /id="rounding-note"/);
+    assert.match(html, /\$\('rounding-note'\)\.textContent=settlementNotice/);
+    assert.match(html, /settlementNotice\?'\\n'\+settlementNotice/);
+  }
+});
+
+test('stored 500 yen settings survive reload and copied results include the selected unit and adjustment', async () => {
+  for (const file of ['index.html','preview/index.html']) {
+    const p=Array.from({length:20},()=>({name:'A',r:5}));
+    for(const unit of [1,10,100,500,1000]) {
+      const app=load(file,{total:20000,unit,n:4,p});
+      assert.equal(vm.runInContext('state.unit',app.ctx),unit);
+    }
+    assert.equal(vm.runInContext('state.unit',load(file,{total:20000,unit:3,n:4,p}).ctx),1);
+    const app=load(file);
+    app.calculate(20001,500,[1,5,10,10]);
+    let copied;
+    const button={};
+    app.ctx.document.getElementById=()=>button;
+    app.ctx.navigator={clipboard:{writeText:async text=>{copied=text;}}};
+    const handler=app.html.match(/\$\('copy'\)\.onclick=(async\(\)=>\{[\s\S]*?\});\$\('rules'\)/)[1];
+    await vm.runInContext(`(${handler})()`,app.ctx);
+    assert.match(copied,/精算単位 500円/);
+    assert.match(copied,/合計 20,001円/);
+    assert.ok(copied.includes(vm.runInContext('settlementNotice',app.ctx)));
+    assert.equal(button.textContent,'コピー済み');
+  }
+});
+
+test('all-free and divisible equal roles retain their existing semantics', () => {
+  const app=load();
+  for(let role=0;role<=10;role++)for(const unit of [1,10,100,500,1000]){
+    const a=app.calculate(20000,unit,[role,role,role,role]);
+    if(role===0)assert.equal(a,null);
+    else assert.deepEqual(Array.from(a),[5000,5000,5000,5000]);
+  }
+});
+
+test('both pages agree and preserve totals, pinzoro, rank and integer payments over randomized cases', () => {
+  const app = load(), preview = load('preview/index.html');
+  let seed = 123456789;
+  const random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for (let n=2;n<=20;n++) for (const unit of [1,10,100,500,1000]) for (let k=0;k<40;k++) {
+    const total = k<6 ? [0,1,9,101,20003,100000000][k] : Math.floor(random()*100000001);
+    const roles = Array.from({length:n}, () => Math.floor(random()*11));
+    const a = app.calculate(total,unit,roles), b = preview.calculate(total,unit,roles);
+    if (roles.every(r=>r===0)) { assert.equal(a,null); assert.equal(b,null); continue; }
+    assert.deepEqual(Array.from(a),Array.from(b));
+    assert.equal(a.reduce((x,y)=>x+y,0),total);
+    a.forEach((x,i)=>{ assert.ok(Number.isSafeInteger(x)&&x>=0); if(roles[i]===0)assert.equal(x,0); });
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(roles[i]<roles[j]) assert.ok(a[i]<=a[j], 'role payment order must not reverse');
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(roles[i]===roles[j]) assert.ok(Math.abs(a[i]-a[j])<=unit,'equal roles differ by at most one selected unit');
+    if(total%unit===0)a.forEach(x=>assert.equal(x%unit,0));
+  }
+});

@@ -45,3 +45,85 @@ export function createSceneFraming(camera, bowl, dice) {
     camera.updateMatrixWorld(true);
   };
 }
+
+// A settled result gets its own framing. Only the camera is changed: the dice
+// retain the positions and quaternions that produced the displayed result.
+export function createCameraDirector(camera, bowl, dice) {
+  const homePosition = camera.position.clone();
+  const homeRotation = camera.quaternion.clone();
+  const homeUp = camera.up.clone();
+  const homeFar = camera.far;
+  let overview = createSceneFraming(camera, bowl, dice);
+  let mode = 'overview', animating = false, elapsed = 0;
+  let startZoom, targetZoom;
+  const duration = 0.55;
+
+  function updateMatrices() {
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }
+
+  function reset() {
+    mode = 'overview'; animating = false; elapsed = 0;
+    camera.position.copy(homePosition); camera.quaternion.copy(homeRotation); camera.up.copy(homeUp);
+    camera.zoom = 1; camera.far = homeFar;
+    updateMatrices();
+    overview = createSceneFraming(camera, bowl, dice);
+  }
+
+  function measureResult() {
+    // Cut to the same bowl-centred vertical shot for every result. The camera
+    // never follows the dice: only orthographic magnification may animate.
+    camera.position.set(0, 12, 0);
+    camera.up.set(0, 0, -1);
+    camera.lookAt(0, 0, 0);
+    const half = Math.sqrt(3) * bowl.diceSize / 2;
+    // Measure from the fixed optical axis, including each die's bounding sphere.
+    // Off-centre results get less zoom so all three remain inside the frame.
+    const extentX = Math.max(...dice.map(die => Math.abs(die.position.x) + half));
+    const extentZ = Math.max(...dice.map(die => Math.abs(die.position.z) + half));
+    targetZoom = Math.min(3.3,
+      (camera.right - camera.left) * 0.44 / extentX,
+      (camera.top - camera.bottom) * 0.44 / extentZ);
+    startZoom = Math.min(camera.zoom, targetZoom);
+    camera.zoom = startZoom;
+    updateMatrices();
+    elapsed = 0; animating = true;
+  }
+
+  function update(delta = 1 / 60, immediate = false) {
+    if (mode === 'holding') return false;
+    if (mode !== 'result') { overview(immediate ? 1 : 0.12); return false; }
+    if (!animating && !immediate) return false;
+    elapsed = immediate ? duration : Math.min(duration, elapsed + Math.max(0, Math.min(delta || 0, 0.1)));
+    const progress = elapsed / duration;
+    const eased = progress * progress * (3 - 2 * progress);
+    camera.zoom = startZoom + (targetZoom - startZoom) * eased;
+    updateMatrices();
+    animating = progress < 1;
+    return animating;
+  }
+
+  return {
+    reset,
+    prepareHold(height) {
+      reset();
+      // Frame the entire permitted hand region once, then freeze the camera.
+      // Previously settled/spilled dice must not influence the next hand mapping.
+      const radius = bowl.bottomRadius || bowl.topRadius;
+      const envelope = [-radius, radius].flatMap(x => [-radius, radius].map(z => ({ position: new THREE.Vector3(x, height, z) })));
+      createSceneFraming(camera, bowl, envelope)(1);
+      mode = 'holding';
+    },
+    showResult(kind) {
+      if (kind === 'valid' && dice.length) { mode = 'result'; measureResult(); }
+      else { reset(); overview(1); }
+    },
+    update,
+    resize() {
+      if (mode === 'result') { measureResult(); update(0, true); }
+      else overview(1);
+    },
+    isAnimating: () => animating,
+  };
+}

@@ -12,7 +12,7 @@ export const BOWL = Object.freeze({
   maxHoldHeight: toSceneUnits(MM.maxHoldHeight),
   restitution: 0.49, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
   linearDamping: 0.12, angularDamping: 0.16,
-  openingSpin: 2.4,
+  openingSpin: 3.4,
 });
 export const FACE_VALUES = Object.freeze([1, 6, 2, 5, 3, 4]);
 const NORMALS = [

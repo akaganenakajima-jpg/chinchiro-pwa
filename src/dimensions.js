@@ -9,6 +9,7 @@ export const DIMENSIONS_MM = Object.freeze({
   wallThickness: 5,
   bottomThickness: 5,
   minHoldHeight: 100,
-  holdHeight: 125,
-  maxHoldHeight: 150,
+  holdHeight: 150,
+  maxHoldHeight: 200,
+  holdHeightStep: 5,
 });

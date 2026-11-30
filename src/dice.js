@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BOWL, FACE_VALUES, createSimulation } from './physics.js';
-import { createSceneFraming } from './camera.js';
+import { createCameraDirector } from './camera.js';
 import { releaseVelocity, createHandProjector, releaseSpin, throwVelocity } from './gesture.js';
 import { advanceSimulation } from './timing.js';
 import { MAX_SWIPE_SPEED } from './launch.js';
-import { MM_PER_UNIT } from './dimensions.js';
+import { MM_PER_UNIT, DIMENSIONS_MM } from './dimensions.js';
 import { createDiceAudio } from './dice-audio.js';
 
 const $ = id => document.getElementById(id);
@@ -24,7 +24,7 @@ let lastTime = 0;
 let throwCount = 0;
 let scene;
 let camera;
-let fitCamera;
+let cameraDirector;
 let diceMeshes = [];
 let landingMarker;
 const resources = [];
@@ -36,8 +36,16 @@ let projectHand = null;
 const marker = $('hand-marker');
 
 function selectedHeight() {
-  const millimetres = Number(document.querySelector('input[name="drop-height"]:checked')?.value);
-  return [100, 125, 150].includes(millimetres) ? millimetres / MM_PER_UNIT : BOWL.holdHeight;
+  const millimetres = Number($('drop-height').value);
+  const { minHoldHeight, maxHoldHeight, holdHeightStep } = DIMENSIONS_MM;
+  return Number.isFinite(millimetres) && millimetres >= minHoldHeight && millimetres <= maxHoldHeight &&
+    (millimetres - minHoldHeight) % holdHeightStep === 0 ? millimetres / MM_PER_UNIT : BOWL.holdHeight;
+}
+
+function updateHeight() {
+  const centimetres = Math.round(selectedHeight() * MM_PER_UNIT * 10) / 100;
+  $('height-label').value = `${centimetres} cm`;
+  $('drop-height').setAttribute('aria-valuetext', `${centimetres}センチメートル`);
 }
 
 function updateControls() {
@@ -153,6 +161,12 @@ function syncMeshes() {
   });
 }
 
+function updateCameraStatus() {
+  $('scene').dataset.cameraView = simulation?.isHeld() ? 'holding' : running ? 'rolling'
+    : resultCard.dataset.kind === 'valid' ? 'result' : 'overview';
+  $('scene').dataset.cameraMoving = String(cameraDirector?.isAnimating() || false);
+}
+
 function resize() {
   if (!renderer || !camera) return;
   if (simulation?.isHeld()) endGesture(true);
@@ -164,7 +178,8 @@ function resize() {
   camera.right = size * aspect;
   camera.top = size;
   camera.bottom = -size;
-  fitCamera?.(1);
+  cameraDirector?.resize();
+  updateCameraStatus();
   camera.updateProjectionMatrix();
   renderer.setSize(bounds.width, bounds.height, false);
   renderer.render(scene, camera);
@@ -174,6 +189,7 @@ function finish(result) {
   diceAudio?.end();
   $('save-audio').disabled = !diceAudio?.canExport();
   running = false;
+  cameraDirector?.showResult(result.kind);
   document.body.classList.remove('rolling');
   strength.disabled = direction.disabled = heightControls.disabled = false;
   button.disabled = false;
@@ -205,19 +221,26 @@ function finish(result) {
 
 function frame(now) {
   frameId = 0;
-  if (!running || document.hidden) return;
+  if (document.hidden || (!running && !cameraDirector?.isAnimating())) return;
   const delta = lastTime ? (now - lastTime) / 1000 : 1 / 60;
   lastTime = now;
-  advanceSimulation(simulation, delta);
-  syncMeshes();
-  fitCamera(reduceMotion.matches ? 1 : 0.12);
+  if (running) {
+    advanceSimulation(simulation, delta);
+    syncMeshes();
+    const result = simulation.getResult();
+    if (result) finish(result);
+  }
+  cameraDirector.update(delta, reduceMotion.matches);
+  updateCameraStatus();
   renderer.render(scene, camera);
-  const result = simulation.getResult();
-  if (result) finish(result);
-  else frameId = requestAnimationFrame(frame);
+  if (running || cameraDirector.isAnimating()) frameId = requestAnimationFrame(frame);
 }
 
 function beginRolling() {
+  cancelAnimationFrame(frameId);
+  frameId = 0;
+  cameraDirector?.reset();
+  cameraDirector?.update(0, true);
   diceAudio?.begin();
   $('save-audio').disabled = true;
   running = true;
@@ -236,6 +259,7 @@ function beginRolling() {
   [...$('faces').children].forEach(el => { el.textContent = '·'; });
   $('faces').setAttribute('aria-label', '出目を判定中');
   syncMeshes();
+  updateCameraStatus();
   frameId = requestAnimationFrame(frame);
 }
 
@@ -317,12 +341,9 @@ function bindGestures() {
     marker.classList.add('pending');
     holdTimer = setTimeout(() => {
       if (activePointer === null || running) return;
-      camera.position.set(0, 12, 5);
-      camera.zoom = 1;
-      camera.lookAt(0, 0.15, 0);
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld(true);
-      fitCamera = createSceneFraming(camera, BOWL, simulation.dice);
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+      cameraDirector.prepareHold(selectedHeight());
       projectHand = createHandProjector(camera, surface.getBoundingClientRect(), selectedHeight());
       const position = positionUnderPointer(pointerPosition);
       if (!position || !simulation.grab({ position })) { endGesture(true); return; }
@@ -341,6 +362,7 @@ function bindGestures() {
       $('faces').setAttribute('aria-label', 'サイコロをつかんでいます');
       surface.setAttribute('aria-label', 'つかんだサイコロの位置を動かしています。離すと落下します。');
       moveHand(pointerPosition, false);
+      updateCameraStatus();
     }, 220);
   });
   surface.addEventListener('pointermove', event => {
@@ -404,7 +426,7 @@ function init() {
     resources.push(landingGeometry, landingMaterial);
     simulation = createSimulation();
     diceAudio = createDiceAudio(simulation);
-    fitCamera = createSceneFraming(camera, BOWL, simulation.dice);
+    cameraDirector = createCameraDirector(camera, simulation.bowl || BOWL, simulation.dice);
     const dieGeometry = new RoundedBoxGeometry(BOWL.diceSize, BOWL.diceSize, BOWL.diceSize, 2, 0.025);
     const materials = FACE_VALUES.map(makeFace);
     resources.push(dieGeometry);
@@ -440,6 +462,15 @@ function init() {
 
 strength.addEventListener('input', updateControls);
 direction.addEventListener('input', updateControls);
+$('drop-height').addEventListener('input', updateHeight);
+reduceMotion.addEventListener?.('change', () => {
+  if (reduceMotion.matches && cameraDirector?.isAnimating()) {
+    cameraDirector.update(0, true);
+    updateCameraStatus();
+    renderer.render(scene, camera);
+    if (!running) { cancelAnimationFrame(frameId); frameId = 0; }
+  }
+});
 $('sound-toggle').addEventListener('click', () => {
   if (!diceAudio) return;
   diceAudio.unlock();
@@ -463,7 +494,7 @@ document.addEventListener('visibilitychange', () => {
   cancelAnimationFrame(frameId);
   frameId = 0;
   lastTime = 0;
-  if (!document.hidden && running) { diceAudio?.syncClock(); frameId = requestAnimationFrame(frame); }
+  if (!document.hidden && (running || cameraDirector?.isAnimating())) { diceAudio?.syncClock(); frameId = requestAnimationFrame(frame); }
 });
 window.addEventListener('pagehide', () => {
   endGesture(true);
@@ -472,11 +503,12 @@ window.addEventListener('pagehide', () => {
   frameId = 0;
 });
 window.addEventListener('pageshow', () => {
-  if (running && !frameId && !document.hidden) {
+  if ((running || cameraDirector?.isAnimating()) && !frameId && !document.hidden) {
     lastTime = 0;
     diceAudio?.syncClock();
     frameId = requestAnimationFrame(frame);
   }
 });
 updateControls();
+updateHeight();
 init();

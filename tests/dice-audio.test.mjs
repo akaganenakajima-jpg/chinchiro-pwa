@@ -4,6 +4,7 @@ import { createSimulation } from '../src/physics.js';
 import { TIME_SCALE, simulationToDisplayTime } from '../src/timing.js';
 import { METRES_PER_UNIT } from '../src/dimensions.js';
 import { observeCollisions, synthesizeImpact, mixImpactEvents, encodeWav, createDiceAudio } from '../src/dice-audio.js';
+import { spectrumMetrics, envelopeMetrics, normalizedCorrelation } from '../scripts/audio-metrics.mjs';
 
 function seeded(seed = 12345) { return () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296); }
 
@@ -72,6 +73,21 @@ test('material impacts differ, scale with speed, and are deterministic', () => {
   assert.notDeepEqual(ceramic, synthesizeImpact({ ...impact, material: 'cloth' }, sampleRate));
   assert.ok(peak(ceramic) > peak(synthesizeImpact({ ...impact, speed: 0.1 }, sampleRate)));
   assert.ok(peak(ceramic) > 0.03 && peak(ceramic) < 0.95);
+});
+
+test('fired-mineral bowl impacts have a short broad attack without a dominant narrow wooden tone', () => {
+  for (let variant=1; variant<=8; variant++) {
+    const ceramic=synthesizeImpact({material:'ceramic',speed:1,variant},48000);
+    const dice=synthesizeImpact({material:'dice',speed:1,variant},48000);
+    const spectrum=spectrumMetrics(ceramic,48000);
+    assert.ok(spectrum.band1500to3000<0.65, 'bowl attack should not be dominated by one narrow mid-band');
+    assert.ok(spectrum.band3000to8000>0.25, 'a broad hard-contact component should remain');
+    assert.ok(spectrum.above10000<0.06, 'ultra-high edge should be restrained');
+    const bowlEnvelope=envelopeMetrics(ceramic,48000), diceEnvelope=envelopeMetrics(dice,48000);
+    assert.ok(bowlEnvelope.energy95>0.015 && bowlEnvelope.energy95<0.045);
+    assert.ok(diceEnvelope.energy95<0.012 && diceEnvelope.energy95<bowlEnvelope.energy95*0.65);
+    assert.ok(Math.abs(normalizedCorrelation(ceramic,dice,1440))<0.2, 'bowl and dice should have distinct attacks');
+  }
 });
 
 test('WAV preserves collision timing and encodes playable mono PCM', () => {

@@ -29,7 +29,7 @@ test('a held hand uses a fixed projection and cannot move because the camera mov
   camera.zoom=.5; camera.position.x=3; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   const after = project({clientX:260,clientY:270});
   assert.deepEqual(after,before);
-  assert.ok(Math.abs(after.y * METRES_PER_UNIT - 0.125) < 1e-10);
+  assert.ok(Math.abs(after.y * METRES_PER_UNIT - 0.15) < 1e-10);
   assert.deepEqual(releaseVelocity([{...before,time:0},{...after,time:100}],100),{x:0,y:0,z:0});
 });
 

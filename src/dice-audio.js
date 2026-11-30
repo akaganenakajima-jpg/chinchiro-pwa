@@ -56,13 +56,17 @@ export function observeCollisions(simulation, { onImpact = () => {}, minimumSpee
 }
 
 const PROFILES = {
-  ceramic: { length: 0.13, frequencies: [2140, 3230, 4870], decays: [0.026, 0.019, 0.01], noise: 0.32 },
-  dice: { length: 0.075, frequencies: [1250, 2780, 4240], decays: [0.012, 0.009, 0.006], noise: 0.5 },
-  cloth: { length: 0.08, frequencies: [160, 330, 570], decays: [0.014, 0.009, 0.006], noise: 0.8 },
+  ceramic: { length: 0.10, frequencies: [2100, 3450, 4900, 6500], weights: [0.38, 0.3, 0.2, 0.12],
+    decays: [0.02, 0.015, 0.011, 0.007], noise: 0.3, noiseDecay: 0.0035, recordedMix: 0 },
+  dice: { length: 0.04, frequencies: [2800, 4400, 6600], weights: [0.4, 0.35, 0.25],
+    decays: [0.006, 0.004, 0.0025], noise: 0.5, noiseDecay: 0.0018, recordedMix: 0 },
+  cloth: { length: 0.08, frequencies: [160, 330, 570], weights: [0.6, 0.27, 0.13],
+    decays: [0.014, 0.009, 0.006], noise: 0.8, noiseDecay: 0.008, recordedMix: 0.1 },
 };
 
-// The recorded attack and material-specific resonance share one renderer for
-// browser playback and WAV export. Each physical contact triggers one impact.
+// Original synthesized attacks and short resonances model fired-mineral contact;
+// the old wooden recording is retained only for the outside padded-table sound.
+// Browser playback and WAV export share this renderer and physical event times.
 export function synthesizeImpact(event, sampleRate = 44100) {
   const profile = PROFILES[event.material] || PROFILES.ceramic;
   const output = new Float32Array(Math.ceil(sampleRate * profile.length));
@@ -70,21 +74,25 @@ export function synthesizeImpact(event, sampleRate = 44100) {
   const amplitude = Math.min(0.28, 0.18 * (speed / 1.5) ** 0.7) * (event.material === 'cloth' ? 0.6 : 1);
   let state = ((event.variant || 1) * 2654435761) >>> 0;
   const pitch = 0.97 + (state % 61) / 1000;
-  const contactMix = event.material === 'cloth' ? 0.1 : 0.55;
-  let previousNoise = 0, filteredNoise = 0;
+  const contactMix = profile.recordedMix;
+  const lowCoefficient = 1 - Math.exp(-2 * Math.PI * 1500 / sampleRate);
+  const highCoefficient = 1 - Math.exp(-2 * Math.PI * 7000 / sampleRate);
+  let filteredNoise = 0, lowNoise = 0, softenedNoise = 0, bandNoise = 0;
   for (let i = 0; i < output.length; i++) {
     const time = i / sampleRate;
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     const noise = state / 2147483648 - 1;
     filteredNoise += (noise - filteredNoise) * 0.12;
-    const transient = event.material === 'cloth' ? filteredNoise : (noise - previousNoise) * 0.5;
-    previousNoise = noise;
+    lowNoise += (noise - lowNoise) * lowCoefficient;
+    softenedNoise += (noise - lowNoise - softenedNoise) * highCoefficient;
+    bandNoise += (softenedNoise - bandNoise) * highCoefficient;
+    const transient = event.material === 'cloth' ? filteredNoise : bandNoise;
     let resonant = 0;
-    for (let mode = 0; mode < 3; mode++) {
-      resonant += [0.6, 0.27, 0.13][mode] * Math.sin(2 * Math.PI * profile.frequencies[mode] * pitch * time) * Math.exp(-time / profile.decays[mode]);
+    for (let mode = 0; mode < profile.frequencies.length; mode++) {
+      resonant += profile.weights[mode] * Math.sin(2 * Math.PI * profile.frequencies[mode] * pitch * time) * Math.exp(-time / profile.decays[mode]);
     }
     const attack = Math.min(1, time / 0.00035);
-    const materialTone = resonant * (1 - profile.noise) + transient * profile.noise * Math.exp(-time / 0.008);
+    const materialTone = resonant * (1 - profile.noise) + transient * profile.noise * Math.exp(-time / profile.noiseDecay);
     output[i] = amplitude * (contactMix * recordedContactAt(time * pitch) + (1 - contactMix) * attack * materialTone);
   }
   return output;

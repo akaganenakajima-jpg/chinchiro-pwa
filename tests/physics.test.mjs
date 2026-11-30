@@ -286,7 +286,7 @@ test('release preserves displayed position and orientation; zero velocity drops 
     assert.deepEqual({ ...body.position }, positions[i]);
     assert.deepEqual({ ...body.quaternion }, orientations[i]);
     assert.equal(body.velocity.length(), 0);
-    assert.ok(body.angularVelocity.length() > 0 && body.angularVelocity.length() <= 2.4 + 1e-10);
+    assert.ok(body.angularVelocity.length() > 0 && body.angularVelocity.length() <= sim.bowl.openingSpin + 1e-10);
   });
   sim.step(1 / 120);
   sim.dice.forEach((body, i) => {
@@ -307,7 +307,7 @@ test('release uses swipe velocity and spin without rerandomizing or teleporting'
   sim.dice.forEach(body => {
     assert.deepEqual({ ...body.velocity }, { x: 0.2, y: 0, z: -0.1 });
     const opening = body.angularVelocity.vsub({ x: 3, y: -2, z: 1 });
-    assert.ok(Math.abs(opening.length() - 2.4) < 1e-10);
+    assert.ok(Math.abs(opening.length() - sim.bowl.openingSpin) < 1e-10);
   });
   assert.deepEqual({ ...sim.dice[1].position }, position);
   sim.step(1 / 120);
@@ -362,7 +362,7 @@ test('minimum and default hand heights provide a real gravity-powered tumble', (
   sim.release();
   sim.dice.forEach(body => {
     assert.equal(body.velocity.length(), 0);
-    assert.ok(Math.abs(body.angularVelocity.length() - 2.4) < 1e-10);
+    assert.ok(Math.abs(body.angularVelocity.length() - sim.bowl.openingSpin) < 1e-10);
   });
   sim.dispose();
 });
@@ -446,7 +446,7 @@ test('opening the hand adds deterministic pose-based spin without changing trans
     assert.deepEqual({ ...body.position }, expectedPoses[i].p);
     assert.deepEqual({ ...body.quaternion }, expectedPoses[i].q);
     assert.equal(body.velocity.length(), 0);
-    assert.ok(Math.abs(body.angularVelocity.length() - 2.4) < 1e-10);
+    assert.ok(Math.abs(body.angularVelocity.length() - sim.bowl.openingSpin) < 1e-10);
   });
   assert.ok(sim.dice[0].angularVelocity.vsub(sim.dice[1].angularVelocity).length() > 0.1);
   assert.ok(sim.dice[1].angularVelocity.vsub(sim.dice[2].angularVelocity).length() > 0.1);
@@ -460,9 +460,9 @@ test('hand-opening spin fades smoothly to zero and leaves strong trajectories un
     const value = sim.dice[0].angularVelocity.length();
     sim.dispose(); return value;
   };
-  assert.ok(Math.abs(magnitude(0) - 2.4) < 1e-10);
+  assert.ok(Math.abs(magnitude(0) - BOWL.openingSpin) < 1e-10);
   assert.ok(Math.abs(magnitude(0.2) - magnitude(0.2001)) < 1e-5);
-  assert.ok(magnitude(0.35) > 0 && magnitude(0.35) < 2.4);
+  assert.ok(magnitude(0.35) > 0 && magnitude(0.35) < BOWL.openingSpin);
   assert.ok(Math.abs(magnitude(0.4999) - magnitude(0.5)) < 1e-5);
   assert.equal(magnitude(0.5), 0);
   for (let seed = 1; seed <= 12; seed++) {
@@ -477,6 +477,28 @@ test('hand-opening spin fades smoothly to zero and leaves strong trajectories un
     assert.deepEqual(finish(current), finish(previous));
     assert.deepEqual(current.getDiagnostics(), previous.getDiagnostics());
     current.dispose(); previous.dispose();
+  }
+});
+
+test('a stationary release visibly turns about half a rotation before reaching the bowl', () => {
+  for (const seed of [17, 31, 85, 127]) {
+    const sim = createSimulation({ random: seeded(seed) });
+    sim.grab();
+    sim.release();
+    const rotation = [0, 0, 0];
+    for (let step = 0; step < 300; step++) {
+      sim.step(1 / 120);
+      if (sim.getDiagnostics().firstBowlContactTime !== null) break;
+      sim.dice.forEach((body, die) => { rotation[die] += body.angularVelocity.length() / 120; });
+    }
+    assert.notEqual(sim.getDiagnostics().firstBowlContactTime, null);
+    for (const radians of rotation) {
+      const turns = radians / (2 * Math.PI);
+      assert.ok(turns >= 0.45 && turns <= 0.65, `visible airborne rotation ${turns}`);
+    }
+    assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+    assert.equal(sim.getDiagnostics().contactBeforeAllEntered, false);
+    sim.dispose();
   }
 });
 
