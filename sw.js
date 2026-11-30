@@ -18,5 +18,3 @@ self.addEventListener('fetch', event => {
     return cached || fetch(request);
   }));
 });
-
-
