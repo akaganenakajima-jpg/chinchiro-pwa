@@ -7,13 +7,33 @@
   const modes = ['free', 'stop'];
   let database;
   let workingCopy;
+  let committedCopy;
+  let channel;
+  const subscribers = new Set();
   const keys = [accountKey, roundKey];
+  try {
+    if (window.BroadcastChannel) {
+      channel = new window.BroadcastChannel(roundKey);
+      channel.onmessage = () => { for (const callback of subscribers) callback(); };
+    }
+  } catch { /* Storage events and foreground recovery also refresh other pages. */ }
   function revisionOf(raw) {
     if (!raw) return 0;
     try { return JSON.parse(raw).roundsStorageRevision ?? 0; }
     catch { return -1; }
   }
-  const readRaw = key => workingCopy ? workingCopy[key] : window.localStorage.getItem(key);
+  function mirrorValue(key) {
+    try { return window.localStorage.getItem(key); }
+    catch { return null; }
+  }
+  function latestValue(key, mirror, committed) {
+    if (committed == null) return mirror;
+    const localRevision = revisionOf(mirror), committedRevision = revisionOf(committed);
+    // The preceding calculator version edits the bill in place without bumping its revision.
+    if (mirror != null && (localRevision > committedRevision || (key === accountKey && localRevision === committedRevision))) return mirror;
+    return committed;
+  }
+  const readRaw = key => workingCopy ? workingCopy[key] : latestValue(key,mirrorValue(key),committedCopy?.[key]);
   function writeRaw(key,value) {
     if (workingCopy) workingCopy[key]=value;
     else window.localStorage.setItem(key,value);
@@ -37,8 +57,20 @@
     const raw = readRaw(roundKey);
     if (raw === null) return null;
     const round = JSON.parse(raw);
-    if (!round || round.version !== 1 || !modes.includes(round.mode) || !Array.isArray(round.turns) || round.turns.length !== 20) {
+    if (!round || ![1,2].includes(round.version) || !modes.includes(round.mode) || !Array.isArray(round.turns) || round.turns.length !== 20) {
       throw Error('投球履歴を読み込めませんでした。');
+    }
+    if (round.version === 1) {
+      round.version = 2;
+      round.configured = round.turns.some(turn => turn.history.length > 0);
+      round.limit = null;
+      if (!round.configured) round.active = null;
+      for (const turn of round.turns) {
+        for (const entry of turn.history) {
+          entry.counted = entry.kind === 'valid';
+          entry.candidate = entry.counted && turn.choices.includes(entry.id);
+        }
+      }
     }
     return round;
   }
@@ -51,7 +83,7 @@
   }
   function createRound(bill, mode) {
     return {
-      version:1, id:freshId(), mode:validMode(mode), active:0, removed:[],
+      version:2, id:freshId(), configured:false, mode:validMode(mode), limit:null, active:null, removed:[],
       turns:bill.p.map(p => ({ base:p.r, choices:[], history:[] })),
     };
   }
@@ -62,27 +94,35 @@
     const id = selectedId(turn);
     return id === null ? turn.base : turn.history.find(entry => entry.id === id).roleIndex;
   }
+  function setBase(turn, role) {
+    turn.base = role;
+    turn.choices = [];
+    turn.automaticId = null;
+    for (const entry of turn.history) entry.candidate = false;
+    edited(turn);
+  }
   function reconcile(round, bill) {
-    round.active = Math.min(round.active, bill.n - 1);
+    if (round.active !== null && round.active >= bill.n) round.active = null;
     for (const [i, turn] of round.turns.entries()) {
       if (selectedRole(turn) !== bill.p[i].r) {
-        turn.choices = [];
-        turn.base = bill.p[i].r;
-        edited(turn);
+        setBase(turn,bill.p[i].r);
       }
     }
   }
-  function locked(round, turn) {
-    return round.mode === 'stop' && selectedId(turn) !== null && selectedRole(turn) !== 9;
-  }
+  const validCount = turn => turn.history.reduce((count, entry) => count + Number(entry.counted), 0);
+  const provisional = turn => turn.history.findLast(entry => entry.candidate);
+  const atLimit = (round,turn) => round.limit !== null && validCount(turn) >= round.limit;
+  const locked = (round,turn) => selectedId(turn) !== null || atLimit(round,turn);
   function snapshot(round, bill) {
     if (!round) return null;
     return {
-      id:round.id, active:round.active, mode:round.mode,
+      id:round.id, active:round.active, mode:round.mode, configured:round.configured, limit:round.limit,
       players:bill.p.slice(0,bill.n).map((person, slot) => {
         const turn = round.turns[slot];
+        const latest = provisional(turn), confirmedId = selectedId(turn);
         return {
-          slot, name:person.name, roleIndex:person.r, selectedId:selectedId(turn), editRevision:editRevision(turn),
+          slot, name:person.name, roleIndex:person.r, selectedId:confirmedId, confirmedId, editRevision:editRevision(turn),
+          validCount:validCount(turn), provisionalId:latest?.id ?? null, provisionalRoleIndex:latest?.roleIndex ?? null,
           locked:locked(round,turn), history:turn.history.map(entry =>
             entry.roleIndex === 1 && entry.label === 'ゾロ目' ? {...entry, label:'アラシ'} : entry),
         };
@@ -113,8 +153,21 @@
       // A readwrite transaction exclusively owns this store across all tabs.
       // Its first request runs only after the previous writer has committed.
       const tx = db.transaction('writes','readwrite');
-      let result, failure, mirrorError;
-      tx.oncomplete = () => mirrorError ? reject(mirrorError) : resolve(result);
+      let result, failure, data, local, changedRevision;
+      tx.oncomplete = () => {
+        committedCopy = data;
+        for (const key of keys) {
+          if (data[key] == null || data[key] === local[key]) continue;
+          try {
+            // Preserve an edit that a different renderer published after our read.
+            if (mirrorValue(key) === local[key]) window.localStorage.setItem(key,data[key]);
+          } catch { /* IndexedDB is authoritative; another sync can repair this mirror. */ }
+        }
+        if (changedRevision !== undefined) {
+          try { channel?.postMessage(changedRevision); } catch { /* The commit remains durable. */ }
+        }
+        resolve(result);
+      };
       tx.onabort = () => reject(failure || tx.error || Error('保存を中断しました。'));
       const storage = tx.objectStore('writes');
       const request = storage.get(0);
@@ -123,15 +176,10 @@
           // Other renderers may still have an old localStorage snapshot after
           // the mutex is acquired. Always read the committed IndexedDB revision.
           const saved = request.result ?? {revision:0,data:{}};
-          const local = Object.fromEntries(keys.map(k=>[k,window.localStorage.getItem(k)]));
-          const data = {};
+          local = Object.fromEntries(keys.map(k=>[k,mirrorValue(k)]));
+          data = {};
           for (const key of keys) {
-            const canonical = saved.data[key];
-            // A manual edit made by an older calculator preserves the last
-            // revision it read. Accept it only when it is still current.
-            const nativeRevision = revisionOf(local[key]), storedRevision = revisionOf(canonical);
-            const currentManualBill = key===accountKey && local[key] && nativeRevision === storedRevision;
-            data[key] = canonical == null || nativeRevision>storedRevision || currentManualBill ? local[key] : canonical;
+            data[key] = latestValue(key,local[key],saved.data[key]);
           }
           workingCopy = data;
           try { result = run(); }
@@ -144,16 +192,8 @@
               value.roundsStorageRevision = saved.revision;
               data[key] = JSON.stringify(value);
             }
-            storage.put({revision:saved.revision,data},0).onsuccess = mirror;
-          } else mirror();
-          function mirror() {
-            // Both pages can still read synchronously. If storage is full, the
-            // durable transaction survives and a later sync repairs the mirror.
-            try {
-              for (const key of keys) if (data[key] != null && data[key] !== local[key]) {
-                window.localStorage.setItem(key,data[key]);
-              }
-            } catch (error) { mirrorError = error; }
+            changedRevision = saved.revision;
+            storage.put({revision:changedRevision,data},0);
           }
         }
         catch (error) { failure = error; tx.abort(); }
@@ -161,9 +201,7 @@
     });
   }
   function serialize(run) {
-    const locks = window.navigator?.locks;
-    // Use the same IndexedDB gate as other tabs even if this tab has Web Locks.
-    if (locks?.request) return locks.request(roundKey,window.indexedDB ? () => withDatabaseLock(run) : run);
+    // All supported tabs share the same authoritative, transactional data.
     if (window.indexedDB) return withDatabaseLock(run);
     return Promise.reject(Error('このブラウザで共有データを安全に保存できません。'));
   }
@@ -224,14 +262,36 @@
     if (entry.kind !== 'valid') throw Error('この投球には精算に使える役がありません。');
     turn.choices = turn.choices.filter(id => id !== entry.id);
     turn.choices.push(entry.id);
+    if (turn.automaticId === entry.id) turn.automaticId = null;
     person.r = entry.roleIndex;
   }
-  function remove(turn, id, person) {
+  function autoConfirm(round,turn,person) {
+    const entry = provisional(turn);
+    const qualifies = entry && (atLimit(round,turn) || (round.mode === 'stop' && entry.roleIndex !== 9));
+    if (turn.automaticId && (!qualifies || entry.id !== turn.automaticId)) {
+      turn.choices = turn.choices.filter(id => id !== turn.automaticId);
+      turn.automaticId = null;
+      person.r = selectedRole(turn);
+    }
+    if (qualifies && selectedId(turn) === null) {
+      pick(turn,entry,person);
+      turn.automaticId = entry.id;
+      edited(turn);
+    }
+  }
+  function append(round,turn,entry,person,eligible) {
+    entry.counted = eligible && entry.kind === 'valid';
+    entry.candidate = entry.counted;
+    turn.history.push(entry);
+    if (entry.candidate) autoConfirm(round,turn,person);
+  }
+  function remove(round,turn,id,person) {
     const pos = turn.history.findIndex(entry => entry.id === id);
     if (pos < 0) throw Error('この投球は履歴にありません。');
     const [entry] = turn.history.splice(pos,1);
     turn.choices = turn.choices.filter(choice => choice !== id);
     person.r = selectedRole(turn);
+    autoConfirm(round,turn,person);
     return entry;
   }
   function entryFor(id, result) {
@@ -244,6 +304,11 @@
     return {id, kind, values:[...values], label, roleIndex};
   }
   window.ChinchiroRounds = Object.freeze({
+    readBill: account,
+    subscribe(callback) {
+      subscribers.add(callback);
+      return () => subscribers.delete(callback);
+    },
     read() {
       const round = readRound();
       if (!round) return null;
@@ -291,14 +356,30 @@
         return bill;
       });
     },
-    setMode(mode,sessionId) { return edit(round => { checkSession(round,sessionId); round.mode = validMode(mode); }); },
-    setPlayer(slot,sessionId) { return edit((round,bill) => { checkSession(round,sessionId); checkSlot(bill,slot); round.active = slot; }); },
+    configure({mode,limit},sessionId) {
+      return edit(round => {
+        checkSession(round,sessionId);
+        validMode(mode);
+        if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) throw Error('投数を正の整数で指定してください。');
+        if (round.configured && (round.limit !== limit || round.mode !== mode)) throw Error('ルールを変更するには新しい回を始めてください。');
+        round.mode = mode;
+        round.limit = limit;
+        round.configured = true;
+      });
+    },
+    setPlayer(slot,sessionId) {
+      return edit((round,bill) => {
+        checkSession(round,sessionId); checkSlot(bill,slot);
+        if (!round.configured) throw Error('先に投球ルールを決めてください。');
+        round.active = slot;
+      });
+    },
     manualRole(slot,roleIndex) {
       return transact((round,bill) => {
         checkSlot(bill,slot);
         if (!isRole(roleIndex)) throw Error('この役は精算表にありません。');
         bill.p[slot].r = roleIndex;
-        if (round) { const turn=round.turns[slot]; turn.choices=[]; turn.base=roleIndex; edited(turn); }
+        if (round) setBase(round.turns[slot],roleIndex);
         return round;
       });
     },
@@ -306,7 +387,7 @@
       return transact((round,bill) => {
         for (const [slot,p] of bill.p.entries()) {
           p.r = 5;
-          if (round) { const turn=round.turns[slot]; turn.choices=[]; turn.base=5; edited(turn); }
+          if (round) setBase(round.turns[slot],5);
         }
         return round;
       });
@@ -316,15 +397,25 @@
         checkSession(round,sessionId);
         checkSlot(bill,slot);
         if (round.removed.includes(id) || round.turns.some(t => t.history.some(entry => entry.id === id))) return;
+        if (!round.configured || round.active === null) throw Error('ルールと投げる人を選んでください。');
+        if (round.active !== slot && expectedRevision === undefined) throw Error('投げる人を選び直してください。');
         const turn = round.turns[slot];
         const manuallyChanged = expectedRevision !== undefined && expectedRevision !== editRevision(turn);
         if (!manuallyChanged && locked(round,turn)) throw Error('出目が決まりました。次の人に交代してください。');
         const entry = entryFor(id,result);
-        turn.history.push(entry);
-        if (entry.kind === 'valid' && !manuallyChanged) {
-          turn.choices.push(id);
-          bill.p[slot].r = entry.roleIndex;
-        }
+        append(round,turn,entry,bill.p[slot],!manuallyChanged);
+      });
+    },
+    confirm(slot,expectedId,sessionId) {
+      return edit((round,bill) => {
+        checkSession(round,sessionId);
+        checkSlot(bill,slot);
+        const turn = round.turns[slot];
+        if (expectedId && selectedId(turn) === expectedId) return;
+        const entry = provisional(turn);
+        if (selectedId(turn) !== null || !entry || entry.id !== expectedId) throw Error('仮の出目が変わりました。履歴を確認してください。');
+        pick(turn,entry,bill.p[slot]);
+        edited(turn);
       });
     },
     adopt(slot,id,sessionId) {
@@ -343,7 +434,7 @@
         checkSlot(bill,slot);
         const turn = round.turns[slot], entry = turn.history.at(-1);
         if (expectedId !== undefined && expectedId !== entry?.id) throw Error('直近の投球が変わりました。履歴を確認してください。');
-        if (entry) { remove(turn,entry.id,bill.p[slot]); round.removed.push(entry.id); edited(turn); }
+        if (entry) { remove(round,turn,entry.id,bill.p[slot]); round.removed.push(entry.id); edited(turn); }
       });
     },
     move(from,id,to,sessionId) {
@@ -351,11 +442,11 @@
         checkSession(round,sessionId);
         checkSlot(bill,from);checkSlot(bill,to);
         if (from === to) return;
-        const entry = remove(round.turns[from],id,bill.p[from]);
+        const entry = remove(round,round.turns[from],id,bill.p[from]);
         edited(round.turns[from]);
         const target = round.turns[to];
-        target.history.push(entry);
-        if (entry.kind === 'valid') { pick(target,entry,bill.p[to]); edited(target); }
+        append(round,target,entry,bill.p[to],!locked(round,target));
+        if (entry.kind === 'valid') edited(target);
       });
     },
   });

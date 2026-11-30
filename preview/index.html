@@ -255,8 +255,8 @@ function render(){
 }
 let writesInFlight=0;
 let pendingWrites=Promise.resolve();
-let memoryOnly=!window.indexedDB;
-try{localStorage.getItem('chinchiro');}catch{memoryOnly=true;}
+let memoryOnly;
+try{memoryOnly=!window.indexedDB;}catch{memoryOnly=true;}
 function showSaveError(message){
   $('save-status').textContent=message;
   $('save-status').hidden=!message;
