@@ -1,0 +1,337 @@
+{
+  "version": "4.4.0",
+  "comparedTo": "a8a9940",
+  "coreSha256": "0ee5bb52feb59d6934e0f901b392dece9916e87054fe1e9baf9bf850704fa57d",
+  "baselineCoreSha256": "7b22984e52f71d3e275ec39326778a29c7c2c206d0650a3f07b9f1d51ef1f536",
+  "design": {
+    "players": [
+      2,
+      20
+    ],
+    "units": [
+      1,
+      10,
+      100,
+      500,
+      1000
+    ],
+    "totals": [
+      0,
+      1,
+      2,
+      3,
+      7,
+      8,
+      9,
+      10,
+      11,
+      99,
+      100,
+      101,
+      499,
+      500,
+      501,
+      997,
+      998,
+      999,
+      1000,
+      1001,
+      1999,
+      7500,
+      19999,
+      20000,
+      20001,
+      20500,
+      21000,
+      100000000
+    ],
+    "patterns": "Equal 4; pinzoro + equal 4; zoro/hifumi; repeated [zoro,4,hifumi,hifumi]; [pinzoro,4,4,hifumi,hifumi]; all 11 ranks in order; all pinzoro. Duplicate vectors removed."
+  },
+  "overall": {
+    "cases": 18340,
+    "allFree": 2660,
+    "equalWithinRoles": 6466,
+    "split": 9214,
+    "finerEqual": 1145,
+    "finerReduced": 2922,
+    "noFinerImprovement": 5147,
+    "smallerGapThanBefore": 3549,
+    "largerGapThanBefore": 0
+  },
+  "byUnit": {
+    "1": {
+      "cases": 3668,
+      "allFree": 532,
+      "equalWithinRoles": 1420,
+      "split": 1716,
+      "finerEqual": 0,
+      "finerReduced": 0,
+      "noFinerImprovement": 1716,
+      "smallerGapThanBefore": 0,
+      "largerGapThanBefore": 0
+    },
+    "10": {
+      "cases": 3668,
+      "allFree": 532,
+      "equalWithinRoles": 1244,
+      "split": 1892,
+      "finerEqual": 236,
+      "finerReduced": 989,
+      "noFinerImprovement": 667,
+      "smallerGapThanBefore": 580,
+      "largerGapThanBefore": 0
+    },
+    "100": {
+      "cases": 3668,
+      "allFree": 532,
+      "equalWithinRoles": 1214,
+      "split": 1922,
+      "finerEqual": 312,
+      "finerReduced": 835,
+      "noFinerImprovement": 775,
+      "smallerGapThanBefore": 789,
+      "largerGapThanBefore": 0
+    },
+    "500": {
+      "cases": 3668,
+      "allFree": 532,
+      "equalWithinRoles": 1220,
+      "split": 1916,
+      "finerEqual": 349,
+      "finerReduced": 690,
+      "noFinerImprovement": 877,
+      "smallerGapThanBefore": 1034,
+      "largerGapThanBefore": 0
+    },
+    "1000": {
+      "cases": 3668,
+      "allFree": 532,
+      "equalWithinRoles": 1368,
+      "split": 1768,
+      "finerEqual": 248,
+      "finerReduced": 408,
+      "noFinerImprovement": 1112,
+      "smallerGapThanBefore": 1146,
+      "largerGapThanBefore": 0
+    }
+  },
+  "verified": {
+    "rotatedGroups": 9545,
+    "rotatedAllocations": 78631,
+    "casesWithMultipleSplitRoles": 331
+  },
+  "examples": [
+    {
+      "total": 20000,
+      "unit": 10,
+      "roles": [
+        0,
+        5,
+        5,
+        5
+      ],
+      "amounts": [
+        0,
+        6670,
+        6670,
+        6660
+      ],
+      "before": [
+        0,
+        6670,
+        6670,
+        6660
+      ],
+      "suggestion": {
+        "unit": 1,
+        "gap": 1
+      },
+      "afterOneTurn": [
+        0,
+        6660,
+        6670,
+        6670
+      ]
+    },
+    {
+      "total": 21000,
+      "unit": 1000,
+      "roles": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "amounts": [
+        6000,
+        5000,
+        5000,
+        5000
+      ],
+      "before": [
+        6000,
+        5000,
+        5000,
+        5000
+      ],
+      "suggestion": {
+        "unit": 10,
+        "gap": 0
+      },
+      "afterOneTurn": [
+        5000,
+        6000,
+        5000,
+        5000
+      ]
+    },
+    {
+      "total": 20000,
+      "unit": 1000,
+      "roles": [
+        1,
+        5,
+        10,
+        10
+      ],
+      "amounts": [
+        1000,
+        3000,
+        8000,
+        8000
+      ],
+      "before": [
+        1000,
+        3000,
+        8000,
+        8000
+      ],
+      "suggestion": null,
+      "afterOneTurn": null
+    },
+    {
+      "total": 998,
+      "unit": 1000,
+      "roles": [
+        0,
+        5,
+        5,
+        5
+      ],
+      "amounts": [
+        0,
+        333,
+        333,
+        332
+      ],
+      "before": [
+        0,
+        998,
+        0,
+        0
+      ],
+      "suggestion": null,
+      "afterOneTurn": [
+        0,
+        332,
+        333,
+        333
+      ]
+    },
+    {
+      "total": 19999,
+      "unit": 1000,
+      "roles": [
+        5,
+        5,
+        5
+      ],
+      "amounts": [
+        7000,
+        6500,
+        6499
+      ],
+      "before": [
+        7000,
+        6999,
+        6000
+      ],
+      "suggestion": {
+        "unit": 500,
+        "gap": 1
+      },
+      "afterOneTurn": [
+        6499,
+        7000,
+        6500
+      ]
+    },
+    {
+      "total": 1001,
+      "unit": 1,
+      "roles": [
+        5,
+        5
+      ],
+      "amounts": [
+        501,
+        500
+      ],
+      "before": [
+        501,
+        500
+      ],
+      "suggestion": null,
+      "afterOneTurn": [
+        500,
+        501
+      ]
+    },
+    {
+      "total": 20000,
+      "unit": 500,
+      "roles": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "amounts": null,
+      "before": null,
+      "suggestion": null,
+      "afterOneTurn": null
+    },
+    {
+      "total": 19999,
+      "unit": 1000,
+      "roles": [
+        1,
+        1,
+        10,
+        10
+      ],
+      "amounts": [
+        2000,
+        1000,
+        8500,
+        8499
+      ],
+      "before": [
+        2000,
+        1000,
+        8999,
+        8000
+      ],
+      "suggestion": {
+        "unit": 500,
+        "gap": 1
+      },
+      "afterOneTurn": [
+        1000,
+        2000,
+        8500,
+        8499
+      ]
+    }
+  ]
+}

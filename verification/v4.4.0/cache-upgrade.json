@@ -1,0 +1,114 @@
+{
+  "target": "http://127.0.0.1:49711/dice.html",
+  "viewport": {
+    "width": 402,
+    "height": 874
+  },
+  "browser": "Installed Google Chrome, isolated headless profile",
+  "checks": {
+    "cacheUpgrade": {
+      "previousCaches": [
+        "chinchiro-pwa-v4.3.0-final"
+      ],
+      "nextCaches": [
+        "chinchiro-pwa-v4.4.0-final"
+      ],
+      "persistedName": true,
+      "automaticReload": true
+    },
+    "layout": {
+      "width": 402,
+      "height": 874,
+      "dpr": 1,
+      "overflow": false,
+      "selected": "150",
+      "scene": {
+        "width": 370,
+        "height": 341
+      },
+      "header": 56,
+      "footer": 799,
+      "controlsBottom": 730.859375
+    },
+    "pageZoom": {
+      "pinchAndDoubleTapDuringRoll": true,
+      "minimumScale": 1,
+      "maximumScale": 1
+    },
+    "resultZoom": {
+      "ratioToInitial": 1.6201835801095137,
+      "straightDown": true,
+      "observedViewMatrices": 3
+    },
+    "touchAndAudio": {
+      "contexts": [
+        "running"
+      ],
+      "resumeCalls": 0,
+      "impacts": 26,
+      "peak": 0.12444384396076202,
+      "result": "6の目"
+    },
+    "buttonAndHeight": {
+      "heightMm": 200,
+      "result": "4の目"
+    },
+    "download": {
+      "bytes": 385568,
+      "sampleRate": 48000,
+      "peak": 0.22113037109375
+    },
+    "cacheNames": [
+      "chinchiro-pwa-v4.4.0-final"
+    ],
+    "offline": {
+      "canvas": true,
+      "throw": true,
+      "audioImpacts": 35,
+      "contexts": [
+        {
+          "state": "running",
+          "time": 3.272
+        }
+      ],
+      "resumeCalls": 2,
+      "soundLabel": "音あり",
+      "result": "目なし",
+      "settlement": true
+    },
+    "settlement": {
+      "bill": 20000,
+      "allFiveUnits": true,
+      "tiedHifumi": true,
+      "offlinePersistence500": true,
+      "remainder": {
+        "rotated": [
+          0,
+          6660,
+          6670,
+          6670
+        ],
+        "persistedOffline": true,
+        "finer": [
+          0,
+          6666,
+          6667,
+          6667
+        ]
+      }
+    },
+    "externalRequests": []
+  },
+  "screenshots": [
+    "chrome-monochrome-402x874.png",
+    "chrome-monochrome-dark-402x874.png",
+    "chrome-touch-result-402x874.png",
+    "chrome-offline-402x874.png",
+    "settlement-500-402x874.png",
+    "settlement-1000-402x874.png",
+    "settlement-remainder-402x874.png"
+  ],
+  "chromeVersion": "Chrome/158.0.8127.37",
+  "errors": [],
+  "completedAt": "2026-11-30T08:43:58.896Z"
+}

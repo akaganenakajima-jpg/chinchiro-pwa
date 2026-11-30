@@ -1,0 +1,596 @@
+{
+  "version": "4.4.0",
+  "sourceHashesLF": {
+    "src/physics.js": "51d55a18f5d2792cd632e5f6c091ef195630b60c4aed90d7ecfb0c6465f6aaa8",
+    "src/timing.js": "65ce841d9165e1bb9980fac64f33b58d16b6c078f6f3d9ae67dcb9ac3eab09c1",
+    "src/launch.js": "169870bfbb71b88c66ffc0490881489328decd8b1f177cd8b7bd52b97986c4b5",
+    "src/dimensions.js": "7c4530142e2d8e4353987bb1110b8c1f7e16b048fb07391a365cff94a4b1984f",
+    "src/gesture.js": "de6bd96c8fa975ce611bdbc0a5e231a694d31df3ec80c7273677c293cbfb3d7c",
+    "src/flight-clock.js": "e118cbf65cebd52e86680fba3fee804725509f77ee8d3f4255011004b58f13fa"
+  },
+  "runs": [
+    {
+      "file": "final-safe-a.json",
+      "version": "4.4.0",
+      "args": {
+        "count": "100",
+        "seed": "44000000",
+        "scenarios": "safe",
+        "heights": "100,125,150,175,200",
+        "progress": "100",
+        "output": "../analysis-v44/final-safe-a.json",
+        "version": "4.4.0"
+      }
+    },
+    {
+      "file": "final-strong-a.json",
+      "version": "4.4.0",
+      "args": {
+        "count": "200",
+        "seed": "45000000",
+        "scenarios": "aggressive",
+        "heights": "100,125,150,175,200",
+        "progress": "200",
+        "output": "../analysis-v44/final-strong-a.json",
+        "version": "4.4.0"
+      }
+    },
+    {
+      "file": "final-strong-b.json",
+      "version": "4.4.0",
+      "args": {
+        "count": "300",
+        "seed": "45000200",
+        "scenarios": "aggressive",
+        "heights": "100,125,150,175,200",
+        "progress": "300",
+        "output": "../analysis-v44/final-strong-b.json",
+        "version": "4.4.0"
+      }
+    }
+  ],
+  "heights": {
+    "safe-100": {
+      "count": 100,
+      "valid": 99,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.03699349820698568
+      ],
+      "cocked": 1,
+      "allThreeEntered": 100,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 99,
+          "min": 0.3470103092783505,
+          "mean": 0.34975413335997474,
+          "max": 0.3580851063829787
+        },
+        {
+          "n": 99,
+          "min": 1.7529477819080075,
+          "mean": 2.5664542890121376,
+          "max": 4.660993758919632
+        },
+        {
+          "n": 99,
+          "min": 2.1034632458255333,
+          "mean": 2.9162084223721125,
+          "max": 5.011509222837158
+        }
+      ],
+      "overVideoUpperMean": [
+        99,
+        99,
+        99
+      ],
+      "overAllSixUpper": [
+        99,
+        99,
+        99
+      ]
+    },
+    "safe-125": {
+      "count": 100,
+      "valid": 96,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.03699349820698568
+      ],
+      "cocked": 4,
+      "allThreeEntered": 100,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 96,
+          "min": 0.3461818181818182,
+          "mean": 0.3492939522105119,
+          "max": 0.35283018867924526
+        },
+        {
+          "n": 96,
+          "min": 1.7274468668443492,
+          "mean": 2.5792352548598845,
+          "max": 4.33664226914333
+        },
+        {
+          "n": 96,
+          "min": 2.076212298943114,
+          "mean": 2.9285292070703974,
+          "max": 4.688494120995181
+        }
+      ],
+      "overVideoUpperMean": [
+        96,
+        96,
+        96
+      ],
+      "overAllSixUpper": [
+        96,
+        95,
+        96
+      ]
+    },
+    "safe-150": {
+      "count": 100,
+      "valid": 98,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.03699349820698568
+      ],
+      "cocked": 2,
+      "allThreeEntered": 100,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 98,
+          "min": 0.3592452830188679,
+          "mean": 0.3855629715198444,
+          "max": 0.3888888888888884
+        },
+        {
+          "n": 98,
+          "min": 1.6757227289133156,
+          "mean": 2.698249497446269,
+          "max": 4.026297441557111
+        },
+        {
+          "n": 98,
+          "min": 2.0615251980491176,
+          "mean": 3.0838124689661135,
+          "max": 4.4120999106929135
+        }
+      ],
+      "overVideoUpperMean": [
+        98,
+        98,
+        98
+      ],
+      "overAllSixUpper": [
+        98,
+        96,
+        98
+      ]
+    },
+    "safe-175": {
+      "count": 100,
+      "valid": 96,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.03699349820698568
+      ],
+      "cocked": 4,
+      "allThreeEntered": 100,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 96,
+          "min": 0.41049382716049326,
+          "mean": 0.42010673868312737,
+          "max": 0.4228395061728389
+        },
+        {
+          "n": 96,
+          "min": 1.5665273266144633,
+          "mean": 2.7992859473041807,
+          "max": 4.422849165695055
+        },
+        {
+          "n": 96,
+          "min": 1.9862804130342158,
+          "mean": 3.219392685987307,
+          "max": 4.8426022521148075
+        }
+      ],
+      "overVideoUpperMean": [
+        96,
+        96,
+        96
+      ],
+      "overAllSixUpper": [
+        96,
+        93,
+        96
+      ]
+    },
+    "safe-200": {
+      "count": 100,
+      "valid": 94,
+      "shonben": 3,
+      "shonbenRate": 0.03,
+      "shonbenWilson95": [
+        0.010254524024038925,
+        0.0845193642905276
+      ],
+      "cocked": 3,
+      "allThreeEntered": 100,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 94,
+          "min": 0.4166666666666661,
+          "mean": 0.4505844496979238,
+          "max": 0.45370370370370294
+        },
+        {
+          "n": 94,
+          "min": 1.7906652576489606,
+          "mean": 2.9163683635428765,
+          "max": 5.721699740407623
+        },
+        {
+          "n": 94,
+          "min": 2.2443689613526634,
+          "mean": 3.3669528132408,
+          "max": 6.175403444111327
+        }
+      ],
+      "overVideoUpperMean": [
+        94,
+        94,
+        94
+      ],
+      "overAllSixUpper": [
+        94,
+        94,
+        94
+      ]
+    },
+    "aggressive-100": {
+      "count": 500,
+      "valid": 483,
+      "shonben": 2,
+      "shonbenRate": 0.004,
+      "shonbenWilson95": [
+        0.0010976305226827925,
+        0.014465715215177033
+      ],
+      "cocked": 15,
+      "allThreeEntered": 500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 483,
+          "min": 0.36266666666666675,
+          "mean": 0.4118248961665915,
+          "max": 0.4636363636363636
+        },
+        {
+          "n": 483,
+          "min": 1.6410260494752575,
+          "mean": 2.763464657753324,
+          "max": 7.440564068927068
+        },
+        {
+          "n": 483,
+          "min": 2.0235260494752576,
+          "mean": 3.17528955391991,
+          "max": 7.859025607388606
+        }
+      ],
+      "overVideoUpperMean": [
+        483,
+        483,
+        483
+      ],
+      "overAllSixUpper": [
+        483,
+        480,
+        483
+      ]
+    },
+    "aggressive-125": {
+      "count": 500,
+      "valid": 478,
+      "shonben": 3,
+      "shonbenRate": 0.006,
+      "shonbenWilson95": [
+        0.002042596271960238,
+        0.017490252104053375
+      ],
+      "cocked": 19,
+      "allThreeEntered": 500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 478,
+          "min": 0.3600000000000001,
+          "mean": 0.3850486832053276,
+          "max": 0.41157894736842104
+        },
+        {
+          "n": 478,
+          "min": 1.4701259506081528,
+          "mean": 2.7167162137125436,
+          "max": 6.563801911544266
+        },
+        {
+          "n": 478,
+          "min": 1.8611259506081528,
+          "mean": 3.1017648969178717,
+          "max": 6.937801911544265
+        }
+      ],
+      "overVideoUpperMean": [
+        478,
+        477,
+        478
+      ],
+      "overAllSixUpper": [
+        478,
+        473,
+        478
+      ]
+    },
+    "aggressive-150": {
+      "count": 500,
+      "valid": 478,
+      "shonben": 8,
+      "shonbenRate": 0.016,
+      "shonbenWilson95": [
+        0.008129253033388314,
+        0.03125110853339426
+      ],
+      "cocked": 14,
+      "allThreeEntered": 500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 478,
+          "min": 0.3574358974358975,
+          "mean": 0.3746736248611958,
+          "max": 0.4007142857142858
+        },
+        {
+          "n": 478,
+          "min": 1.302655069746906,
+          "mean": 2.75439354442869,
+          "max": 6.517417675091069
+        },
+        {
+          "n": 478,
+          "min": 1.669497175010064,
+          "mean": 3.1290671692898884,
+          "max": 6.881703389376783
+        }
+      ],
+      "overVideoUpperMean": [
+        478,
+        477,
+        478
+      ],
+      "overAllSixUpper": [
+        478,
+        474,
+        477
+      ]
+    },
+    "aggressive-175": {
+      "count": 500,
+      "valid": 466,
+      "shonben": 13,
+      "shonbenRate": 0.026,
+      "shonbenWilson95": [
+        0.01525638392332725,
+        0.043971490834224275
+      ],
+      "cocked": 21,
+      "allThreeEntered": 500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 466,
+          "min": 0.3536000000000001,
+          "mean": 0.3687428722764679,
+          "max": 0.3966666666666669
+        },
+        {
+          "n": 466,
+          "min": 1.4953856965068077,
+          "mean": 2.7880763663896975,
+          "max": 6.846054785107465
+        },
+        {
+          "n": 466,
+          "min": 1.8637190298401412,
+          "mean": 3.1568192386661695,
+          "max": 7.214388118440798
+        }
+      ],
+      "overVideoUpperMean": [
+        466,
+        466,
+        466
+      ],
+      "overAllSixUpper": [
+        466,
+        459,
+        466
+      ]
+    },
+    "aggressive-200": {
+      "count": 500,
+      "valid": 454,
+      "shonben": 29,
+      "shonbenRate": 0.058,
+      "shonbenWilson95": [
+        0.0406837291117572,
+        0.08205618785625499
+      ],
+      "cocked": 17,
+      "allThreeEntered": 500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 454,
+          "min": 0.3511475409836065,
+          "mean": 0.3643519150369789,
+          "max": 0.38666666666666677
+        },
+        {
+          "n": 454,
+          "min": 1.6575908352641795,
+          "mean": 2.8317923975829875,
+          "max": 5.324257501930957
+        },
+        {
+          "n": 454,
+          "min": 2.0207726534459978,
+          "mean": 3.1961443126199645,
+          "max": 5.687439320112775
+        }
+      ],
+      "overVideoUpperMean": [
+        454,
+        454,
+        454
+      ],
+      "overAllSixUpper": [
+        454,
+        451,
+        454
+      ]
+    }
+  },
+  "scenarios": {
+    "safe": {
+      "count": 500,
+      "valid": 483,
+      "shonben": 3,
+      "shonbenRate": 0.006,
+      "shonbenWilson95": [
+        0.002042596271960238,
+        0.017490252104053375
+      ],
+      "cocked": 14,
+      "allThreeEntered": 500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 483,
+          "min": 0.3461818181818182,
+          "mean": 0.39053464805170784,
+          "max": 0.45370370370370294
+        },
+        {
+          "n": 483,
+          "min": 1.5665273266144633,
+          "mean": 2.71011198124786,
+          "max": 5.721699740407623
+        },
+        {
+          "n": 483,
+          "min": 1.9862804130342158,
+          "mean": 3.1006466292995674,
+          "max": 6.175403444111327
+        }
+      ],
+      "overVideoUpperMean": [
+        483,
+        483,
+        483
+      ],
+      "overAllSixUpper": [
+        483,
+        477,
+        483
+      ]
+    },
+    "aggressive": {
+      "count": 2500,
+      "valid": 2359,
+      "shonben": 55,
+      "shonbenRate": 0.022,
+      "shonbenWilson95": [
+        0.016941277105838835,
+        0.028525443009225195
+      ],
+      "cocked": 86,
+      "allThreeEntered": 2500,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 2359,
+          "min": 0.3511475409836065,
+          "mean": 0.38122451717333417,
+          "max": 0.4636363636363636
+        },
+        {
+          "n": 2359,
+          "min": 1.302655069746906,
+          "mean": 2.7701658454118863,
+          "max": 7.440564068927068
+        },
+        {
+          "n": 2359,
+          "min": 1.669497175010064,
+          "mean": 3.151390362585217,
+          "max": 7.859025607388606
+        }
+      ],
+      "overVideoUpperMean": [
+        2359,
+        2357,
+        2359
+      ],
+      "overAllSixUpper": [
+        2359,
+        2337,
+        2358
+      ]
+    }
+  }
+}

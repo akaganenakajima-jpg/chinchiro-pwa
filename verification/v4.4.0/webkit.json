@@ -1,0 +1,30 @@
+{
+  "engine": "Desktop Playwright WebKit on Windows",
+  "version": "26.0",
+  "iphoneHardware": false,
+  "settlement": {
+    "afterRotation": [
+      "無料\n-5,000円\n",
+      "6,660円\n+1,660円\n",
+      "6,670円\n+1,670円\n",
+      "6,670円\n+1,670円\n"
+    ],
+    "explanation": "同じ役の端数調整：4の目の3人は各6,660円。C・Dが各10円追加。"
+  },
+  "index": {
+    "scale": 1,
+    "width": 402,
+    "gesture": true,
+    "change": true,
+    "two": true,
+    "single": false
+  },
+  "dice": {
+    "scale": 1,
+    "width": 402,
+    "gesture": true,
+    "change": true,
+    "two": true,
+    "single": false
+  }
+}
