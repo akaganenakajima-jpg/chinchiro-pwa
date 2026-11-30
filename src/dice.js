@@ -17,6 +17,8 @@ const resultCard = document.querySelector('.result-card');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let simulation;
 let diceAudio;
+let hadReadyAudio = false;
+let soundAttempt = 0;
 let renderer;
 let running = false;
 let roundUi;
@@ -175,8 +177,8 @@ function resize() {
 
 function finish(result) {
   diceAudio?.end();
-  $('save-audio').disabled = !diceAudio?.canExport();
   running = false;
+  if (diceAudio) showSoundState(diceAudio.getPlaybackState());
   cameraDirector?.showResult(result.kind);
   document.body.classList.remove('rolling');
   strength.disabled = direction.disabled = false;
@@ -231,8 +233,8 @@ function beginRolling() {
   cameraDirector?.reset();
   cameraDirector?.update(0, true);
   diceAudio?.begin();
-  $('save-audio').disabled = true;
   running = true;
+  if (diceAudio) showSoundState(diceAudio.getPlaybackState());
   lastTime = 0;
   throwCount += 1;
   if (roundUi) $('round-result-owner').hidden = true;
@@ -256,7 +258,7 @@ function beginRolling() {
 function throwDice() {
   if (running || !simulation || simulation.isHeld()) return;
   if (roundUi && !roundUi.reserveThrow()) return;
-  diceAudio?.unlock();
+  requestSound();
   if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180, height: BOWL.holdHeight })) {
     roundUi?.cancelThrow();
     return;
@@ -328,7 +330,7 @@ function bindGestures() {
   surface.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || activePointer !== null || running) return;
     if (roundUi && !roundUi.reserveThrow()) return;
-    diceAudio?.unlock();
+    requestSound();
     event.preventDefault();
     activePointer = event.pointerId;
     pointerPosition = { clientX: event.clientX, clientY: event.clientY };
@@ -372,7 +374,7 @@ function bindGestures() {
   });
   surface.addEventListener('pointerup', event => {
     if (event.pointerId !== activePointer) return;
-    diceAudio?.unlock(); // Touch user activation may begin at release, not pointerdown.
+    requestSound(); // A touch may first grant audio playback when the finger lifts.
     event.preventDefault();
     if (simulation.isHeld()) moveHand(event);
     endGesture(false);
@@ -434,7 +436,7 @@ function init() {
     scene.add(landingMarker);
     resources.push(landingGeometry, landingMaterial);
     simulation = createSimulation();
-    diceAudio = createDiceAudio(simulation);
+    initializeSound();
     cameraDirector = createCameraDirector(camera, simulation.bowl || BOWL, simulation.dice);
     const dieGeometry = new RoundedBoxGeometry(BOWL.diceSize, BOWL.diceSize, BOWL.diceSize, 2, 0.025);
     const materials = FACE_VALUES.map(makeFace);
@@ -465,6 +467,7 @@ function init() {
     $('scene-error').hidden = false;
     $('phase').textContent = '3D表示を利用できません';
     $('throw-label').textContent = '3D表示を利用できません';
+    if (!diceAudio) showSoundState('unavailable');
     button.disabled = true;
     renderer?.dispose();
   }
@@ -480,30 +483,81 @@ reduceMotion.addEventListener?.('change', () => {
     if (!running) { cancelAnimationFrame(frameId); frameId = 0; }
   }
 });
+function initializeSound() {
+  diceAudio = createDiceAudio(simulation, { onStateChange: showSoundState });
+  try {
+    if (localStorage.getItem('chinchiro-sound-muted') === 'true') diceAudio.setMuted(true);
+  } catch { /* Sound controls still work when local storage is unavailable. */ }
+  showSoundState(diceAudio.getPlaybackState());
+}
+
+function showSoundState(state) {
+  const toggle = $('sound-toggle'), test = $('sound-test');
+  if (state === 'ready') hadReadyAudio = true;
+  const waitingLabel = hadReadyAudio ? '音を再開' : '音をオン';
+  const labels = { ready: '音あり', muted: '音なし', waiting: waitingLabel, unavailable: '音声非対応' };
+  const instructions = '器の音、サイコロ同士の音の順に試せます。';
+  const messages = {
+    ready: instructions,
+    muted: '衝突音はオフです。',
+    waiting: hadReadyAudio ? '音声が中断されました。「音を再開」をタップしてください。' : instructions,
+    unavailable: 'このブラウザでは衝突音を再生できません。'
+  };
+  toggle.disabled = state === 'unavailable';
+  test.disabled = toggle.disabled || running;
+  toggle.setAttribute('aria-pressed', String(state === 'ready'));
+  toggle.textContent = labels[state];
+  test.textContent = state === 'muted' ? '音をオンにしてテスト' : '音をテスト';
+  $('audio-status').textContent = running && !toggle.disabled
+    ? 'サイコロが止まると音をテストできます。' : messages[state];
+}
+
+function setSoundMuted(muted) {
+  diceAudio.setMuted(muted);
+  try { localStorage.setItem('chinchiro-sound-muted', String(muted)); }
+  catch { /* The preference still applies to this page. */ }
+  showSoundState(diceAudio.getPlaybackState());
+}
+
+async function requestSound(test = false) {
+  if (!diceAudio || diceAudio.isMuted()) return;
+  const attempt = ++soundAttempt;
+  // Start playback inside the original touch or click before the first await.
+  const started = await (test ? diceAudio.preview() : diceAudio.unlock());
+  if (attempt !== soundAttempt || diceAudio.isMuted() || (test && running)) return;
+  if (test && started) {
+    $('audio-status').textContent = '器の音、サイコロ同士の音の順に再生しました。聞こえないときは、端末の音量と出力先を確認してください。';
+  } else if (test && !started && diceAudio.getPlaybackState() !== 'unavailable') {
+    $('audio-status').textContent = 'テスト音を再生できませんでした。「音をテスト」をタップして再試行してください。';
+  } else if (!started && diceAudio.getPlaybackState() === 'waiting') {
+    $('audio-status').textContent = '音声を開始できませんでした。「音をテスト」で再試行できます。';
+  }
+}
+
 $('sound-toggle').addEventListener('click', () => {
   if (!diceAudio) return;
-  diceAudio.unlock();
-  diceAudio.setMuted(!diceAudio.isMuted());
-  $('sound-toggle').setAttribute('aria-pressed', String(!diceAudio.isMuted()));
-  $('sound-toggle').textContent = diceAudio.isMuted() ? '音なし' : '音あり';
+  if (diceAudio.getPlaybackState() === 'ready') {
+    ++soundAttempt;
+    setSoundMuted(true);
+    return;
+  }
+  if (diceAudio.isMuted()) setSoundMuted(false);
+  return requestSound();
 });
-$('save-audio').addEventListener('click', () => {
-  if (!diceAudio?.canExport()) return;
-  const url = URL.createObjectURL(new Blob([diceAudio.exportWav()], { type: 'audio/wav' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'チンチロ-投球音.wav';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+$('sound-test').addEventListener('click', () => {
+  if (!diceAudio || running) return;
+  if (diceAudio.isMuted()) setSoundMuted(false);
+  return requestSound(true);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { endGesture(true); diceAudio?.pause(); }
   cancelAnimationFrame(frameId);
   frameId = 0;
   lastTime = 0;
-  if (!document.hidden && (running || cameraDirector?.isAnimating())) { diceAudio?.syncClock(); frameId = requestAnimationFrame(frame); }
+  if (!document.hidden) {
+    diceAudio?.syncClock();
+    if (running || cameraDirector?.isAnimating()) frameId = requestAnimationFrame(frame);
+  }
 });
 window.addEventListener('pagehide', () => {
   endGesture(true);
@@ -512,9 +566,10 @@ window.addEventListener('pagehide', () => {
   frameId = 0;
 });
 window.addEventListener('pageshow', () => {
-  if ((running || cameraDirector?.isAnimating()) && !frameId && !document.hidden) {
+  if (document.hidden) return;
+  diceAudio?.syncClock();
+  if ((running || cameraDirector?.isAnimating()) && !frameId) {
     lastTime = 0;
-    diceAudio?.syncClock();
     frameId = requestAnimationFrame(frame);
   }
 });

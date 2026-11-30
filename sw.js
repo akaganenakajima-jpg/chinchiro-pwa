@@ -1,4 +1,4 @@
-const CACHE = 'chinchiro-pwa-v4.4.1-final';
+const CACHE = 'chinchiro-pwa-v4.5.0-final';
 const FILES = ['./', './index.html', './dice.html', './dice.css', './assets/dice.bundle.js', './pwa.js', './rounds.js', './manifest.json', './icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file =>

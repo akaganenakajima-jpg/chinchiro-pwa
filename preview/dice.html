@@ -14,8 +14,8 @@
   <div class="game-shell">
     <header class="game-header">
       <a class="back-link" href="./index.html" aria-label="割り勘に戻る"><span aria-hidden="true">‹</span> 割り勘</a>
-      <h1>チンチロ <small style="font-size:11px">v4.4.1</small></h1>
-      <button id="sound-toggle" class="sound-toggle" type="button" aria-label="衝突音" aria-pressed="true">音あり</button>
+      <h1>チンチロ <small style="font-size:11px">v4.5.0</small></h1>
+      <button id="sound-toggle" class="sound-toggle" type="button" aria-label="衝突音" aria-pressed="false" disabled>音をオン</button>
     </header>
     <main>
       <a id="round-link" class="round-link" href="./dice.html?mode=split">割り勘と連携して振る <span aria-hidden="true">›</span></a>
@@ -61,11 +61,16 @@
         <div class="round-transfer"><select id="round-target"></select><button id="round-move" type="button">この人に移す</button></div>
         <button id="round-reset" class="round-reset" type="button">新しい回を始める</button>
       </details>
-      <details class="how-to"><summary>遊び方・音の保存</summary><p>器を長押しすると3つのサイコロをつかめます。押したまま器の中で手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ勢いを付けて投げられます。</p><p>高さは器の内底からサイコロの中心までの距離です。長押しでもボタンでも同じ高さから振ります。</p><p>3つとも一度器に入り、ぶつかった反動で外にこぼれると「しょんべん」。斜めに止まって出目が読めないときは振り直してください。結果は割り勘ページで各参加者に入力できます。しょんべんの負担倍率は設定していません。</p><div class="audio-save"><button id="save-audio" type="button" disabled>直前の投球音を保存</button><p>1投分の衝突音をWAVで保存できます。マイクは使いません。</p></div></details>
+      <details class="how-to"><summary>遊び方・音の確認</summary>
+        <div class="audio-check">
+          <button id="sound-test" type="button" aria-describedby="audio-status" disabled>音をテスト</button>
+          <p id="audio-status" role="status">器の音、サイコロ同士の音の順に試せます。</p>
+        </div><p>器を長押しすると3つのサイコロをつかめます。押したまま器の中で手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ勢いを付けて投げられます。</p><p>高さは器の内底からサイコロの中心までの距離です。長押しでもボタンでも同じ高さから振ります。</p><p>3つとも一度器に入り、ぶつかった反動で外にこぼれると「しょんべん」。斜めに止まって出目が読めないときは振り直してください。「名前順に振る」では、その人の役が割り勘に反映されます。しょんべんの負担倍率は設定していません。</p></details>
     </main>
     <footer class="game-footer"><div class="gesture-guide"><span>長押しでつかむ</span><span aria-hidden="true">→</span><span>動かす</span><span aria-hidden="true">→</span><span>離す</span></div><p>手を止めて離すと落下。スワイプして離すと投げられます。</p></footer>
   </div>
   <noscript><p>このページで遊ぶにはJavaScriptを有効にしてください。</p></noscript>
+  <script src="./rounds.js"></script>
   <script type="module" src="./assets/dice.bundle.js"></script>
   <script src="./pwa.js" defer></script>
 </body>
