@@ -1,0 +1,34 @@
+{
+  "engine": "chrome",
+  "legacy": true,
+  "monitor": "Page master output sampled upstream of the audio destination; no microphone or system audio capture.",
+  "version": "158.0.8127.37",
+  "url": "http://127.0.0.1:61323/dice.html",
+  "canvas": true,
+  "initial": "音あり",
+  "firstThrow": {
+    "frames": 385,
+    "peak": 0.31385284662246704,
+    "maxWindowRms": 0.04181910770365427,
+    "bursts": [
+      {
+        "startMs": 1330.0999999642372,
+        "peak": 0.31385284662246704
+      },
+      {
+        "startMs": 1798.5999999642372,
+        "peak": 0.06830064952373505
+      }
+    ]
+  },
+  "firstStates": [
+    "running"
+  ],
+  "suspendedLabel": "音あり",
+  "suspendedPressed": "true",
+  "firstTapAfterSuspension": "音なし",
+  "statesAfterTap": [
+    "suspended"
+  ],
+  "success": true
+}

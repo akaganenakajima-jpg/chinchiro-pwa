@@ -1,0 +1,204 @@
+{
+  "target": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/dice.html",
+  "viewport": {
+    "width": 402,
+    "height": 874
+  },
+  "browser": "Installed Google Chrome, isolated headless profile",
+  "checks": {
+    "layout": {
+      "width": 402,
+      "height": 874,
+      "dpr": 1,
+      "overflow": false,
+      "fixedHeightLabel": "16.5 cm",
+      "sliders": [
+        "strength",
+        "direction"
+      ],
+      "scene": {
+        "width": 370,
+        "height": 341
+      },
+      "header": 56,
+      "footer": 799,
+      "controlsBottom": 668.859375
+    },
+    "pageZoom": {
+      "pinchAndDoubleTapDuringRoll": true,
+      "minimumScale": 1,
+      "maximumScale": 1
+    },
+    "resultZoom": {
+      "ratioToInitial": 1.6405677540838435,
+      "straightDown": true,
+      "observedViewMatrices": 3
+    },
+    "touchAndAudio": {
+      "contexts": [
+        "running"
+      ],
+      "resumeCalls": 2,
+      "impacts": 26,
+      "peak": 0.1334523856639862,
+      "result": "シゴロ",
+      "firstOutput": {
+        "frames": 306,
+        "peak": 0.20501919090747833,
+        "maxWindowRms": 0.03875464697280287,
+        "bursts": [
+          {
+            "startMs": 1140.199999988079,
+            "peak": 0.20501919090747833
+          },
+          {
+            "startMs": 1385.199999988079,
+            "peak": 0.08729024976491928
+          },
+          {
+            "startMs": 1914.0999999642372,
+            "peak": 0.06950061023235321
+          },
+          {
+            "startMs": 2827.899999976158,
+            "peak": 0.0299157053232193
+          },
+          {
+            "startMs": 3558.399999976158,
+            "peak": 0.013150489889085293
+          }
+        ]
+      }
+    },
+    "buttonAndHeight": {
+      "fixedHeightMm": 165,
+      "result": "目なし"
+    },
+    "audioRecovery": {
+      "suspendedLabel": "音を再開",
+      "previewOutput": {
+        "frames": 55,
+        "peak": 0.11499369144439697,
+        "maxWindowRms": 0.02054453634878278,
+        "bursts": [
+          {
+            "startMs": 241.39999997615814,
+            "peak": 0.11499369144439697
+          },
+          {
+            "startMs": 541.8000000119209,
+            "peak": 0.0565757155418396
+          }
+        ]
+      },
+      "audioSessionType": null,
+      "testStatus": "器の音、サイコロ同士の音の順に再生しました。聞こえないときは、端末の音量と出力先を確認してください。",
+      "mutedThrow": {
+        "frames": 353,
+        "peak": 0,
+        "maxWindowRms": 0,
+        "bursts": []
+      },
+      "reenabledThrow": {
+        "frames": 316,
+        "peak": 0.23588962852954865,
+        "maxWindowRms": 0.03676011883413162,
+        "bursts": [
+          {
+            "startMs": 952,
+            "peak": 0.23588962852954865
+          },
+          {
+            "startMs": 1963.199999988079,
+            "peak": 0.054495710879564285
+          },
+          {
+            "startMs": 2763.699999988079,
+            "peak": 0.012197762727737427
+          }
+        ]
+      }
+    },
+    "noAudioDownloadControl": true,
+    "cacheNames": [
+      "chinchiro-pwa-v4.4.2-final"
+    ],
+    "offline": {
+      "canvas": true,
+      "throw": true,
+      "audioImpacts": 30,
+      "contexts": [
+        {
+          "state": "running",
+          "time": 4
+        }
+      ],
+      "resumeCalls": 2,
+      "soundLabel": "音あり",
+      "result": "目なし",
+      "output": {
+        "frames": 367,
+        "peak": 0.20425084233283997,
+        "maxWindowRms": 0.04272424353264431,
+        "bursts": [
+          {
+            "startMs": 1203.7999999523163,
+            "peak": 0.20425084233283997
+          },
+          {
+            "startMs": 1995.8999999761581,
+            "peak": 0.10356228053569794
+          },
+          {
+            "startMs": 2487.699999988079,
+            "peak": 0.075604647397995
+          },
+          {
+            "startMs": 3328.099999964237,
+            "peak": 0.021148065105080605
+          },
+          {
+            "startMs": 3809.699999988079,
+            "peak": 0.030264288187026978
+          }
+        ]
+      },
+      "settlement": true
+    },
+    "settlement": {
+      "bill": 20000,
+      "allFiveUnits": true,
+      "tiedHifumi": true,
+      "offlinePersistence500": true,
+      "remainder": {
+        "rotated": [
+          0,
+          6660,
+          6670,
+          6670
+        ],
+        "persistedOffline": true,
+        "finer": [
+          0,
+          6666,
+          6667,
+          6667
+        ]
+      }
+    },
+    "externalRequests": []
+  },
+  "screenshots": [
+    "chrome-monochrome-402x874.png",
+    "chrome-monochrome-dark-402x874.png",
+    "chrome-touch-result-402x874.png",
+    "audio-check-402x874.png",
+    "chrome-offline-402x874.png",
+    "settlement-500-402x874.png",
+    "settlement-1000-402x874.png",
+    "settlement-remainder-402x874.png"
+  ],
+  "chromeVersion": "Chrome/158.0.8127.37",
+  "errors": [],
+  "completedAt": "2026-11-30T09:50:57.075Z"
+}

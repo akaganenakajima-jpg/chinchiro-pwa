@@ -134,6 +134,10 @@ test('all 216 rolls classify into standard no-parent chinchiro roles', () => {
   }
   assert.equal(counts.get(0), 1);
   assert.equal(counts.get(1), 5);
+  assert.deepEqual(classifyDice([1, 1, 1]), { label: 'ピンゾロ', roleIndex: 0 });
+  for (let face = 2; face <= 6; face++) {
+    assert.deepEqual(classifyDice([face, face, face]), { label: 'アラシ', roleIndex: 1 });
+  }
   assert.equal(counts.get(2), 6);
   assert.equal(counts.get(10), 6);
   assert.equal(counts.get(9), 108);

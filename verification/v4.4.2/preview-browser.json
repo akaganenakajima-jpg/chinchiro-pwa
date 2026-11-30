@@ -1,0 +1,188 @@
+{
+  "target": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/preview/dice.html",
+  "viewport": {
+    "width": 402,
+    "height": 874
+  },
+  "browser": "Installed Google Chrome, isolated headless profile",
+  "checks": {
+    "layout": {
+      "width": 402,
+      "height": 874,
+      "dpr": 1,
+      "overflow": false,
+      "fixedHeightLabel": "16.5 cm",
+      "sliders": [
+        "strength",
+        "direction"
+      ],
+      "scene": {
+        "width": 370,
+        "height": 341
+      },
+      "header": 56,
+      "footer": 799,
+      "controlsBottom": 668.859375
+    },
+    "pageZoom": {
+      "pinchAndDoubleTapDuringRoll": true,
+      "minimumScale": 1,
+      "maximumScale": 1
+    },
+    "resultZoom": {
+      "ratioToInitial": 1.7881262562480178,
+      "straightDown": true,
+      "observedViewMatrices": 3
+    },
+    "touchAndAudio": {
+      "contexts": [
+        "running"
+      ],
+      "resumeCalls": 2,
+      "impacts": 22,
+      "peak": 0.08832283318042755,
+      "result": "目なし",
+      "firstOutput": {
+        "frames": 313,
+        "peak": 0.16528980433940887,
+        "maxWindowRms": 0.02267249059725944,
+        "bursts": [
+          {
+            "startMs": 1732.3999999761581,
+            "peak": 0.16528980433940887
+          },
+          {
+            "startMs": 3101,
+            "peak": 0.026334069669246674
+          },
+          {
+            "startMs": 3652.399999976158,
+            "peak": 0.011831782758235931
+          }
+        ]
+      }
+    },
+    "buttonAndHeight": {
+      "fixedHeightMm": 165,
+      "result": "目なし"
+    },
+    "audioRecovery": {
+      "suspendedLabel": "音を再開",
+      "previewOutput": {
+        "frames": 55,
+        "peak": 0.11499369144439697,
+        "maxWindowRms": 0.02054453634878278,
+        "bursts": [
+          {
+            "startMs": 248.69999998807907,
+            "peak": 0.11499369144439697
+          },
+          {
+            "startMs": 548.8000000119209,
+            "peak": 0.0565757155418396
+          }
+        ]
+      },
+      "audioSessionType": null,
+      "testStatus": "器の音、サイコロ同士の音の順に再生しました。聞こえないときは、端末の音量と出力先を確認してください。",
+      "mutedThrow": {
+        "frames": 289,
+        "peak": 0,
+        "maxWindowRms": 0,
+        "bursts": []
+      },
+      "reenabledThrow": {
+        "frames": 352,
+        "peak": 0.3269508481025696,
+        "maxWindowRms": 0.0403775234008312,
+        "bursts": [
+          {
+            "startMs": 955.5999999642372,
+            "peak": 0.3269508481025696
+          },
+          {
+            "startMs": 1483.0999999642372,
+            "peak": 0.1045541763305664
+          },
+          {
+            "startMs": 1831.5,
+            "peak": 0.07098788768053055
+          }
+        ]
+      }
+    },
+    "noAudioDownloadControl": true,
+    "cacheNames": [
+      "chinchiro-preview-v4.4.2-final"
+    ],
+    "offline": {
+      "canvas": true,
+      "throw": true,
+      "audioImpacts": 25,
+      "contexts": [
+        {
+          "state": "running",
+          "time": 3.16
+        }
+      ],
+      "resumeCalls": 2,
+      "soundLabel": "音あり",
+      "result": "目なし",
+      "output": {
+        "frames": 296,
+        "peak": 0.17055511474609375,
+        "maxWindowRms": 0.036753248551540746,
+        "bursts": [
+          {
+            "startMs": 1249.699999988079,
+            "peak": 0.17055511474609375
+          },
+          {
+            "startMs": 2582.300000011921,
+            "peak": 0.04799414798617363
+          },
+          {
+            "startMs": 3145.300000011921,
+            "peak": 0.0326426699757576
+          }
+        ]
+      },
+      "settlement": true
+    },
+    "settlement": {
+      "bill": 20000,
+      "allFiveUnits": true,
+      "tiedHifumi": true,
+      "offlinePersistence500": true,
+      "remainder": {
+        "rotated": [
+          0,
+          6660,
+          6670,
+          6670
+        ],
+        "persistedOffline": true,
+        "finer": [
+          0,
+          6666,
+          6667,
+          6667
+        ]
+      }
+    },
+    "externalRequests": []
+  },
+  "screenshots": [
+    "chrome-monochrome-402x874.png",
+    "chrome-monochrome-dark-402x874.png",
+    "chrome-touch-result-402x874.png",
+    "audio-check-402x874.png",
+    "chrome-offline-402x874.png",
+    "settlement-500-402x874.png",
+    "settlement-1000-402x874.png",
+    "settlement-remainder-402x874.png"
+  ],
+  "chromeVersion": "Chrome/158.0.8127.37",
+  "errors": [],
+  "completedAt": "2026-11-30T09:50:56.110Z"
+}

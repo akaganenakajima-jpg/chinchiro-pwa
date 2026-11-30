@@ -1,0 +1,9 @@
+{
+  "url": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/dice.html",
+  "engine": "Desktop WebKit on Windows",
+  "version": "26.0",
+  "iosDevice": false,
+  "audioContextSupported": false,
+  "verifiedUnsupportedLabel": "音声非対応",
+  "soundButtonDisabled": true
+}

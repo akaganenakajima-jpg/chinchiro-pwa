@@ -50,3 +50,6 @@ html, body { touch-action: pan-x pan-y; }
 .sound-toggle[aria-pressed=false]{background:transparent;color:#ffffffb3}
 .audio-check button{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
 .audio-check button:disabled{opacity:.5;cursor:default}.audio-check p{font-size:11px;margin:8px 0}
+
+.game-header { position: sticky; top: 0; z-index: 5; }
+html { scroll-padding-block: calc(64px + env(safe-area-inset-top, 0px)) calc(74px + env(safe-area-inset-bottom, 0px)); }

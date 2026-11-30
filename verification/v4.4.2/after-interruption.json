@@ -1,0 +1,116 @@
+{
+  "engine": "chrome",
+  "legacy": false,
+  "monitor": "Page master output sampled upstream of the audio destination; no microphone or system audio capture.",
+  "version": "158.0.8127.37",
+  "url": "http://127.0.0.1:51772/dice.html",
+  "capabilities": {
+    "audioContext": "function",
+    "webkitAudioContext": "undefined",
+    "audioNode": "function",
+    "session": false
+  },
+  "canvas": true,
+  "initial": "音をオン",
+  "firstThrow": {
+    "frames": 265,
+    "peak": 0.16262149810791016,
+    "maxWindowRms": 0.039141194721273816,
+    "bursts": [
+      {
+        "startMs": 825.5999999642372,
+        "peak": 0.16262149810791016
+      },
+      {
+        "startMs": 1929.5,
+        "peak": 0.017332635819911957
+      },
+      {
+        "startMs": 2291.099999964237,
+        "peak": 0.04667259380221367
+      },
+      {
+        "startMs": 2781.599999964237,
+        "peak": 0.03884023800492287
+      }
+    ]
+  },
+  "firstStates": [
+    "running"
+  ],
+  "suspendedLabel": "音を再開",
+  "suspendedPressed": "false",
+  "testNotes": {
+    "frames": 48,
+    "peak": 0.11499369144439697,
+    "maxWindowRms": 0.02054453634878278,
+    "bursts": [
+      {
+        "startMs": 171.79999995231628,
+        "peak": 0.11499369144439697
+      },
+      {
+        "startMs": 472.39999997615814,
+        "peak": 0.0565757155418396
+      }
+    ]
+  },
+  "audioSessionType": null,
+  "testStatus": "器の音、サイコロ同士の音の順に再生しました。聞こえないときは、端末の音量と出力先を確認してください。",
+  "mutedThrow": {
+    "frames": 320,
+    "peak": 0,
+    "maxWindowRms": 0,
+    "bursts": []
+  },
+  "resumedThrow": {
+    "frames": 276,
+    "peak": 0.23068276047706604,
+    "maxWindowRms": 0.03816158169530288,
+    "bursts": [
+      {
+        "startMs": 466.5999999642372,
+        "peak": 0.23068276047706604
+      },
+      {
+        "startMs": 766.5,
+        "peak": 0.10362272709608078
+      }
+    ]
+  },
+  "backNavigation": {
+    "reusedDocument": true,
+    "events": [
+      {
+        "name": "pagehide",
+        "persisted": true,
+        "trusted": true
+      },
+      {
+        "name": "pageshow",
+        "persisted": true,
+        "trusted": true
+      }
+    ],
+    "throwOutput": {
+      "frames": 277,
+      "peak": 0.161395862698555,
+      "maxWindowRms": 0.034587290948971304,
+      "bursts": [
+        {
+          "startMs": 476.19999998807907,
+          "peak": 0.161395862698555
+        },
+        {
+          "startMs": 740.3999999761581,
+          "peak": 0.05978257954120636
+        },
+        {
+          "startMs": 1459.699999988079,
+          "peak": 0.03915966674685478
+        }
+      ]
+    }
+  },
+  "success": true
+}

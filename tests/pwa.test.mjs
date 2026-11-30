@@ -24,7 +24,7 @@ function worker() {
 test('offline cache includes both pages and locally bundled 3D dependencies', async()=>{
   const {handlers,entries}=worker(); let pending;
   handlers.install({waitUntil:p=>pending=p}); await pending;
-  for (const file of ['index.html','dice.html','dice.css','assets/dice.bundle.js','pwa.js','manifest.json','icon.png']) {
+  for (const file of ['index.html','dice.html','dice.css','rounds.js','assets/dice.bundle.js','pwa.js','manifest.json','icon.png']) {
     assert(entries.has('/chinchiro-pwa/'+file), `missing precache ${file}`);
     assert(fs.existsSync(file), `missing build file ${file}`);
   }
@@ -56,7 +56,7 @@ test('update removes own v3 cache, preserving unrelated apps',async()=>{
 
 test('settlement page links to dice and retains original role weights',()=>{
   const html=fs.readFileSync('index.html','utf8');
-  assert.match(html,/href="\.\/dice\.html"/);
+  assert.match(html,/href="\.\/dice\.html\?mode=split"/);
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const ctx=vm.createContext({document:{getElementById(){}},localStorage:{getItem:()=>null}});
   vm.runInContext(script.slice(0,script.indexOf('function render()')),ctx);

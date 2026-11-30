@@ -79,7 +79,7 @@ test('500 yen selection, restored settings, explanation and copied explanation a
   for (const file of ['index.html','preview/index.html']) {
     const { html } = load(file);
     assert.match(html, /value="500">500円単位/);
-    assert.match(html, /\[1,10,100,500,1000\]\.includes\(state.unit\)/);
+    assert.match(html, /\[1,10,100,500,1000\]\.includes\(saved.unit\)/);
     assert.match(html, /id="rounding-note"/);
     assert.match(html, /\$\('rounding-note'\)\.textContent=settlementNotice/);
     assert.match(html, /settlementNotice\?'\\n'\+settlementNotice/);
@@ -170,5 +170,29 @@ test('both pages agree and preserve totals, pinzoro, rank and integer payments o
     for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(roles[i]<roles[j]) assert.ok(a[i]<=a[j], 'role payment order must not reverse');
     for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(roles[i]===roles[j]) assert.ok(Math.abs(a[i]-a[j])<=unit,'equal roles differ by at most one selected unit');
     if(total%unit===0)a.forEach(x=>assert.equal(x%unit,0));
+  }
+});
+
+test('returning to the calculator reads recorded roles without writing stale bill data',()=>{
+  for(const file of ['index.html','preview/index.html']){
+    const app=load(file);
+    assert.match(app.html,/href="\.\/dice\.html\?mode=split"/);
+    assert.match(app.html,/src="\.\/rounds\.js"/);
+    const p=Array.from({length:20},(_,i)=>({name:'席'+(i+1),r:i===0?0:5}));
+    const saved={total:21000,unit:500,n:3,p};
+    app.ctx.localStorage={getItem:()=>JSON.stringify(saved),setItem:()=>assert.fail('readback must not rewrite a bill')};
+    vm.runInContext('readSavedBill()',app.ctx);
+    assert.equal(vm.runInContext('state.p[0].r',app.ctx),0);
+    assert.equal(vm.runInContext('state.n',app.ctx),3);
+    assert.equal(vm.runInContext('state.total',app.ctx),21000);
+  }
+});
+
+test('calculator edits submit individual fields through the shared writer before entering the game',()=>{
+  for(const file of ['index.html','preview/index.html']) {
+    const html=fs.readFileSync(file,'utf8');
+    assert.match(html,/ChinchiroRounds\.patchBill\(patch\)/);
+    assert.doesNotMatch(html,/localStorage\.setItem\('chinchiro'/);
+    assert.match(html,/await pendingWrites/);
   }
 });

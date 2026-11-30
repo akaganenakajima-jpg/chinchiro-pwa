@@ -106,7 +106,7 @@ export function classifyDice(values) {
     throw new TypeError('Three dice with values from 1 to 6 are required');
   }
   const [a, b, c] = [...values].sort((x, y) => x - y);
-  if (a === c) return a === 1 ? { label: 'ピンゾロ', roleIndex: 0 } : { label: 'ゾロ目', roleIndex: 1 };
+  if (a === c) return a === 1 ? { label: 'ピンゾロ', roleIndex: 0 } : { label: 'アラシ', roleIndex: 1 };
   if (a === 4 && b === 5 && c === 6) return { label: 'シゴロ', roleIndex: 2 };
   if (a === 1 && b === 2 && c === 3) return { label: 'ヒフミ', roleIndex: 10 };
   const point = a === b ? c : b === c ? a : null;
