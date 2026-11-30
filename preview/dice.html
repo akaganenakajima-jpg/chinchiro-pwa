@@ -13,22 +13,42 @@
 <body>
   <div class="game-shell">
     <header class="game-header">
-      <a class="back-link" href="./index.html" aria-label="割り勘に戻る"><span aria-hidden="true">‹</span> 割り勘</a>
+      <a id="round-back" class="back-link" href="./index.html" aria-label="割り勘に戻る"><span aria-hidden="true">‹</span> 割り勘</a>
       <h1>チンチロ <small style="font-size:11px">v4.5.0</small></h1>
       <button id="sound-toggle" class="sound-toggle" type="button" aria-label="衝突音" aria-pressed="false" disabled>音をオン</button>
     </header>
     <main>
       <a id="round-link" class="round-link" href="./dice.html?mode=split">割り勘と連携して振る <span aria-hidden="true">›</span></a>
       <section id="round-panel" class="round-panel" aria-label="割り勘と連携した投球" hidden>
+        <section id="round-setup" aria-labelledby="round-setup-heading" hidden>
+          <h2 id="round-setup-heading">投球ルール</h2>
+          <div class="round-fields">
+            <label>出目スト<select id="round-mode"><option value="free">なし</option><option value="stop">あり</option></select></label>
+            <label>一人の投数<select id="round-limit"><option value="unlimited">無制限</option><option value="1">1投</option><option value="2">2投</option><option value="3">3投</option><option value="custom">指定する</option></select></label>
+          </div>
+          <label id="round-custom-field" hidden>投数を指定<input id="round-limit-custom" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="4以上も指定できます"></label>
+          <p id="round-rule-hint" class="round-hint"></p>
+          <details class="round-invalid"><summary>しょんべん・判定不能の扱い</summary><p>履歴には残し、投数を数えずに振り直します。</p></details>
+          <button id="round-start" class="round-primary" type="button">このルールで始める</button>
+        </section>
+        <section id="round-picker" aria-labelledby="round-picker-heading" hidden>
+          <h2 id="round-picker-heading">投者を選ぶ</h2>
+          <label for="round-player">割り勘の名簿順</label>
+          <select id="round-player"></select>
+          <button id="round-choose" class="round-primary" type="button">この人の番を開く</button>
+        </section>
         <div id="round-controls" hidden>
-          <div class="round-context"><span id="round-position"></span><select id="round-mode" aria-label="投球ルール"><option value="free">自由に続投</option><option value="stop">出目スト</option></select></div>
-          <div class="round-turn"><button id="round-prev" type="button" aria-label="前の人へ">‹ 前へ</button><select id="round-player" aria-label="投げる人"></select><button id="round-next" type="button" aria-label="次の人へ">次へ ›</button></div>
+          <div class="round-context"><span id="round-position"></span><span id="round-rules"></span></div>
+          <div class="round-head"><h2 id="round-name"></h2><span id="round-count"></span></div>
         </div>
+        <p id="round-stored-faces" class="stored-faces" aria-label="確定した3個の出目" hidden></p>
         <p id="round-status" role="status"></p>
+        <div id="round-play-actions" class="round-play-actions" hidden><button id="round-confirm" class="round-primary" type="button" hidden>この出目で確定</button><button id="round-next" type="button">次の投者を選ぶ</button></div>
         <button id="round-retry" type="button" hidden>連携を再試行</button>
         <button id="round-discard" type="button" hidden>未保存の投球を破棄</button>
         <a id="round-finish" href="./index.html" hidden>割り勘の結果を見る <span aria-hidden="true">›</span></a>
       </section>
+      <div id="round-game">
       <div class="scene-heading"><span id="phase">長押しでつかむ</span><span id="throw-count">3つのサイコロ</span></div>
       <section class="table-scene" aria-label="器と3つのサイコロ">
         <div id="scene" role="img" aria-label="器を長押しして3つのサイコロをつかみ、動かして離すと落とせます。ボタン操作も下にあります。"></div>
@@ -53,17 +73,21 @@
           <div class="scale-labels" aria-hidden="true"><span>左</span><span>右</span></div>
         </div>
       </section><button id="throw" type="button" disabled><span aria-hidden="true">⚄</span> <span id="throw-label">準備中…</span></button></details>
+      </div>
       <details id="round-manage" class="round-manage" hidden>
         <summary>投球履歴・修正</summary>
+        <div id="round-history-tools">
         <label for="round-history">この人の投球履歴</label><select id="round-history"></select>
         <div class="round-actions"><button id="round-adopt" type="button">選んだ役を採用</button><button id="round-undo" type="button">直近の投球を取消</button></div>
         <label for="round-target">選んだ投球の移動先</label>
         <div class="round-transfer"><select id="round-target"></select><button id="round-move" type="button">この人に移す</button></div>
+        <button id="round-prev" type="button">前の投者を選ぶ</button>
+        </div>
         <button id="round-reset" class="round-reset" type="button">新しい回を始める</button>
       </details>
       <details class="how-to"><summary>遊び方</summary><p>器を長押しすると3つのサイコロをつかめます。押したまま器の中で手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ勢いを付けて投げられます。</p><p>高さは器の内底からサイコロの中心までの距離です。長押しでもボタンでも同じ高さから振ります。</p><p>3つとも一度器に入り、ぶつかった反動で外にこぼれると「しょんべん」。斜めに止まって出目が読めないときは振り直してください。「名前順に振る」では、確定した役がその人の割り勘に反映されます。しょんべんの負担倍率は設定していません。</p></details>
     </main>
-    <footer class="game-footer"><div class="gesture-guide"><span>長押しでつかむ</span><span aria-hidden="true">→</span><span>動かす</span><span aria-hidden="true">→</span><span>離す</span></div><p>手を止めて離すと落下。スワイプして離すと投げられます。</p></footer>
+    <footer id="round-guide" class="game-footer"><div id="round-gesture-steps" class="gesture-guide"><span>長押しでつかむ</span><span aria-hidden="true">→</span><span>動かす</span><span aria-hidden="true">→</span><span>離す</span></div><p id="round-gesture-note">手を止めて離すと落下。スワイプして離すと投げられます。</p></footer>
   </div>
   <noscript><p>このページで遊ぶにはJavaScriptを有効にしてください。</p></noscript>
   <script src="./rounds.js"></script>

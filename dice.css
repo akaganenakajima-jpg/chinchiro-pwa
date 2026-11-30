@@ -9,10 +9,9 @@
 .round-link span, #round-finish span { font-size: 21px; }
 .round-panel, .round-manage { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 0 12px; }
 .round-panel { margin: 0 0 12px; }
-.round-context, .round-turn, .round-actions, .round-transfer { display: grid; align-items: center; gap: 8px; }
+.round-context, .round-actions, .round-transfer { display: grid; align-items: center; gap: 8px; }
 .round-context { grid-template-columns: 1fr auto; }
 .round-context span { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.round-turn { grid-template-columns: auto minmax(0,1fr) auto; }
 .round-panel button, .round-panel select, .round-manage button, .round-manage select {
   min-height: 44px; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 10px;
   background: var(--bg); color: var(--ink); font: inherit; padding: 4px 10px;
@@ -20,7 +19,6 @@
 .round-panel button, .round-manage button { font-size: 13px; font-weight: 600; cursor: pointer; }
 .round-panel select, .round-manage select { font-size: 16px; }
 .round-panel select:focus-visible, .round-manage select:focus-visible { outline: 3px solid #66a895; outline-offset: 2px; }
-#round-mode { background: transparent; border: 0; padding: 0; }
 #round-player { width: 100%; font-size: 17px; font-weight: 650; }
 #round-status { margin: 8px 0 10px; line-height: 1.45; font-size: 12px; overflow-wrap: anywhere; color: var(--muted); }
 #round-finish { border-top: 1px solid var(--line); }
@@ -35,6 +33,30 @@
 button.round-reset { color: var(--red); border: 0; background: transparent; margin-top: 8px; }
 .game-shell [hidden] { display: none !important; }
 .result-copy #round-result-owner { margin-bottom: 2px; overflow-wrap: anywhere; }
+.round-panel h2 { margin: 0; font-size: 19px; line-height: 1.35; overflow-wrap: anywhere; }
+#round-setup, #round-picker { padding: 16px 0 12px; }
+#round-setup h2, #round-picker h2 { margin-bottom: 12px; }
+.round-fields { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+#round-setup label, #round-picker label { display: block; font-size: 13px; color: var(--muted); }
+.round-fields select, #round-picker select, #round-limit-custom { display: block; margin-top: 4px; width: 100%; }
+#round-custom-field { margin-top: 8px; }
+#round-limit-custom { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+.round-hint, .round-invalid { font-size: 13px; line-height: 1.5; }
+.round-hint { margin: 12px 0 0; }
+.round-invalid { color: var(--muted); }
+.round-invalid summary { min-height: 44px; align-content: center; cursor: pointer; }
+.round-invalid p { margin: 0 0 8px; }
+.round-panel .round-primary { background: var(--green); color: white; border-color: var(--green); font-weight: 650; }
+#round-start, #round-choose { width: 100%; }
+#round-choose { margin-top: 12px; }
+.round-context { padding-top: 9px; }
+.round-head, .round-play-actions { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.round-head { flex-wrap: wrap; padding-top: 4px; }
+#round-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.round-play-actions { justify-content: flex-end; flex-wrap: wrap; padding-bottom: 10px; }
+.round-play-actions button { flex: 1; }
+#round-back[aria-disabled=true] { opacity: .6; }
+#round-prev { margin-top: 8px; }
 /* Keep browser magnification separate from the result camera; allow a single-finger pan through the controls. */
 html, body { touch-action: pan-x pan-y; }
 .game-shell input { font-size: max(1rem, 16px); }
@@ -51,3 +73,5 @@ html, body { touch-action: pan-x pan-y; }
 
 .game-header { position: sticky; top: 0; z-index: 5; }
 html { scroll-padding-block: calc(64px + env(safe-area-inset-top, 0px)) calc(74px + env(safe-area-inset-bottom, 0px)); }
+
+.stored-faces { font-size: 22px; font-weight: 700; letter-spacing: .1em; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }

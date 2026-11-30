@@ -196,3 +196,11 @@ test('calculator edits submit individual fields through the shared writer before
     assert.match(html,/await pendingWrites/);
   }
 });
+
+test('the calculator distinguishes confirmed throw scores from provisional history',()=>{
+  for(const file of ['index.html','preview/index.html']){
+    const app=load(file);
+    assert.match(app.html,/id="score-progress"/);
+    assert.match(app.html,/player\.confirmedId!=null/);
+  }
+});

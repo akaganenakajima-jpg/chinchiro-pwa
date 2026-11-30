@@ -1,0 +1,114 @@
+{
+  "origin": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/",
+  "checkedAt": "2026-11-30T10:03:56.230Z",
+  "resources": [
+    {
+      "name": "assets/dice.bundle.js",
+      "status": 200,
+      "sha256": "f8422075757bcc12bd4f4e805bcb6c3dc7ac9a37de6ed4fc2daff6b0a1a74d73",
+      "matchesRelease": true
+    },
+    {
+      "name": "/",
+      "status": 200,
+      "sha256": "52d3455f4499d5ff0a883c008d11ed0b60d4576324af8ef30fe9e90440c06f44",
+      "matchesRelease": true
+    },
+    {
+      "name": "dice.html",
+      "status": 200,
+      "sha256": "077dfc8a23b2f49984de7bd70a462f3ef3a6082986110fd919b9e955bded1374",
+      "matchesRelease": true
+    },
+    {
+      "name": "index.html",
+      "status": 200,
+      "sha256": "52d3455f4499d5ff0a883c008d11ed0b60d4576324af8ef30fe9e90440c06f44",
+      "matchesRelease": true
+    },
+    {
+      "name": "sw.js",
+      "status": 200,
+      "sha256": "9313778f6d7a5c984db3d8604b157adea4ce7d2d30c1c836f78e63d52951ac07",
+      "matchesRelease": true
+    },
+    {
+      "name": "dice.css",
+      "status": 200,
+      "sha256": "eb7851e3538366d1ae4db3b185be0deab276af5fc107fe8ec037aec5fbd8a3a2",
+      "matchesRelease": true
+    },
+    {
+      "name": "manifest.json",
+      "status": 200,
+      "sha256": "518192615d44fa1842414b807b0a1dd99df14386537b3143ccb6f3b1334bd942",
+      "matchesRelease": true
+    },
+    {
+      "name": "pwa.js",
+      "status": 200,
+      "sha256": "53fbba14f4141f132bd957717978d46b89e6436d999d90b30d0105af83179c26",
+      "matchesRelease": true
+    },
+    {
+      "name": "icon.png",
+      "status": 200,
+      "sha256": "b644dd882c91b70400fd797324d1b61134c344f8c1eb63d69e9091bf38902328",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/",
+      "status": 200,
+      "sha256": "52d3455f4499d5ff0a883c008d11ed0b60d4576324af8ef30fe9e90440c06f44",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/index.html",
+      "status": 200,
+      "sha256": "52d3455f4499d5ff0a883c008d11ed0b60d4576324af8ef30fe9e90440c06f44",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/dice.html",
+      "status": 200,
+      "sha256": "271ba63e5c2f88efdb065a5cbef227f72a58800fb08aff7ee7feb94f554c32dd",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/dice.css",
+      "status": 200,
+      "sha256": "eb7851e3538366d1ae4db3b185be0deab276af5fc107fe8ec037aec5fbd8a3a2",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/pwa.js",
+      "status": 200,
+      "sha256": "53fbba14f4141f132bd957717978d46b89e6436d999d90b30d0105af83179c26",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/sw.js",
+      "status": 200,
+      "sha256": "0bec2bbb8b2be901901d8a9f5bea1932989cdbb8d7fcc4b77d5b633578682fb3",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/assets/dice.bundle.js",
+      "status": 200,
+      "sha256": "f8422075757bcc12bd4f4e805bcb6c3dc7ac9a37de6ed4fc2daff6b0a1a74d73",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/icon.png",
+      "status": 200,
+      "sha256": "b644dd882c91b70400fd797324d1b61134c344f8c1eb63d69e9091bf38902328",
+      "matchesRelease": true
+    },
+    {
+      "name": "preview/manifest.json",
+      "status": 200,
+      "sha256": "518192615d44fa1842414b807b0a1dd99df14386537b3143ccb6f3b1334bd942",
+      "matchesRelease": true
+    }
+  ]
+}

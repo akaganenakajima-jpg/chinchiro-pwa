@@ -3,10 +3,11 @@
 body{padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 10px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 10px)}main{max-width:402px;min-height:0}h1{font-size:21px;margin:0 0 12px}input,select{font-size:16px;height:44px;padding:0 5px}button{height:44px;font-size:14px}label{display:block;font-size:12px}.top{grid-template-columns:minmax(0,1.25fr) minmax(0,.7fr) minmax(0,1fr);gap:6px}#base{font-size:19px;font-weight:700;text-align:right}.person{grid-template-columns:28px minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1fr);gap:5px;padding:3px 0}.person>span:first-child{text-align:center}.head{padding-top:10px;font-size:11px}.money{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}.diff{font-size:11px;color:#53665e}#sum{font-size:19px;margin:8px 0}footer{margin-top:4px}details{margin-top:8px}summary{padding:5px 0}#rules{line-height:1.7;overflow-wrap:anywhere}@media(max-width:370px){body{padding-left:6px;padding-right:6px}.person{gap:3px;grid-template-columns:24px minmax(0,.7fr) minmax(0,1.1fr) minmax(0,1fr)}.money{font-size:14px}}@media(max-height:740px){h1{margin-bottom:6px}.person{padding:1px 0}.head{padding-top:5px}#sum{margin:4px 0}}
 
 html,body{height:100%;overflow:hidden}body{padding:0}.shell{height:100vh;height:100dvh;max-width:500px;margin:auto;display:flex;flex-direction:column;overflow:hidden}.app-header{flex:none;background:#205b49;color:white;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 9px}.app-header h1{margin:0;font-size:20px}.app-header span{font-size:11px;opacity:.85}main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:none;padding:10px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));margin:0}.app-footer{flex:none;display:block;margin:0;background:#fff;border-top:1px solid #b7c8c0;padding:6px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left))}.app-footer #sum{margin:0 0 6px;font-size:19px}.actions{display:flex;gap:8px}.actions button{flex:1}.actions #reset{background:white;color:#205b49}.actions button:disabled{opacity:.45}
-.rounding{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;margin-top:8px}.rounding select{height:44px}.app-nav{display:flex;flex:none;gap:8px;padding:4px 12px;background:#fff;border-bottom:1px solid #dbe4df}.app-nav a,.app-nav span{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;border-radius:8px;font-size:14px;text-decoration:none;color:#205b49}.app-nav span{background:#e8f0ec;font-weight:700}.app-nav a:focus-visible{outline:2px solid #205b49}html,body{touch-action:pan-x pan-y}.adjustments{display:grid;gap:8px}.adjustments:empty{display:none}#rounding-note{overflow-wrap:anywhere}.adjustments button{min-height:44px;height:auto;padding:6px 8px;color:#205b49;background:#fff;font-weight:600;overflow-wrap:anywhere}.adjustments button:focus-visible{outline:2px solid #205b49;outline-offset:2px}</style><div class="shell"><header class="app-header"><h1>🎲 チンチロ割り勘</h1><span>親なし・ピンゾロ無料</span></header><nav class="app-nav" aria-label="アプリのページ"><span aria-current="page">割り勘</span><a href="./dice.html?mode=split">名前順に振る ↗</a></nav><main><div class="top"><label>会計総額<input id="total" type="number" min="0" inputmode="numeric"></label><label>人数<select id="count"></select></label><div><label>均等割り</label><div id="base"></div></div></div><div class="rounding"><label for="unit">精算単位</label><select id="unit"><option value="1">1円単位</option><option value="10">10円単位</option><option value="100">100円単位</option><option value="500">500円単位</option><option value="1000">1,000円単位</option></select></div><div class="person head"><span>順位</span><span>名前</span><span>出目</span><span class="money">負担額</span></div><div id="rows"></div><p id="save-status" role="alert" hidden></p><p id="rounding-note" role="status" style="font-size:12px;line-height:1.5;margin:8px 0"></p><div class="adjustments" id="adjustments"></div><details><summary>倍率・ルール</summary><div id="rules"></div>倍率に近い額を指定単位で按分し、同じ役の同額を優先。同点の調整は下位役を優先。指定単位では揃わない場合は同役に最大1単位の差が生じます。「名前順に振る」で投げた出目が反映されます。ここで役を選び直すこともできます。同じ役で差が出たときは、端数の担当を交代できます。より細かい単位で差が縮む場合は、その単位を選べます。総額の単位未満の端数は別に調整します。全員ピンゾロは振り直し。仮想精算用。負担上限なし。</details></main><footer class="app-footer"><div id="sum" aria-live="polite"></div><div class="actions"><button id="reset">リセット</button><button id="copy">結果コピー</button></div></footer></div><script src="./rounds.js"></script><script>
+.rounding{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;margin-top:8px}.rounding select{height:44px}.app-nav{display:flex;flex:none;gap:8px;padding:4px 12px;background:#fff;border-bottom:1px solid #dbe4df}.app-nav a,.app-nav span{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;border-radius:8px;font-size:14px;text-decoration:none;color:#205b49}.app-nav span{background:#e8f0ec;font-weight:700}.app-nav a:focus-visible{outline:2px solid #205b49}html,body{touch-action:pan-x pan-y}.adjustments{display:grid;gap:8px}.adjustments:empty{display:none}#rounding-note{overflow-wrap:anywhere}.adjustments button{min-height:44px;height:auto;padding:6px 8px;color:#205b49;background:#fff;font-weight:600;overflow-wrap:anywhere}.adjustments button:focus-visible{outline:2px solid #205b49;outline-offset:2px}</style><div class="shell"><header class="app-header"><h1>🎲 チンチロ割り勘</h1><span>親なし・ピンゾロ無料</span></header><nav class="app-nav" aria-label="アプリのページ"><span aria-current="page">割り勘</span><a href="./dice.html?mode=split">名前順に振る ↗</a></nav><main><div class="top"><label>会計総額<input id="total" type="number" min="0" inputmode="numeric"></label><label>人数<select id="count"></select></label><div><label>均等割り</label><div id="base"></div></div></div><div class="rounding"><label for="unit">精算単位</label><select id="unit"><option value="1">1円単位</option><option value="10">10円単位</option><option value="100">100円単位</option><option value="500">500円単位</option><option value="1000">1,000円単位</option></select></div><div class="person head"><span>順位</span><span>名前</span><span>出目</span><span class="money">負担額</span></div><div id="rows"></div><p id="score-progress" role="status" style="font-size:12px;margin:8px 0" hidden></p><p id="save-status" role="alert" hidden></p><p id="rounding-note" role="status" style="font-size:12px;line-height:1.5;margin:8px 0"></p><div class="adjustments" id="adjustments"></div><details><summary>倍率・ルール</summary><div id="rules"></div>倍率に近い額を指定単位で按分し、同じ役の同額を優先。同点の調整は下位役を優先。指定単位では揃わない場合は同役に最大1単位の差が生じます。「名前順に振る」で投げた出目が反映されます。ここで役を選び直すこともできます。同じ役で差が出たときは、端数の担当を交代できます。より細かい単位で差が縮む場合は、その単位を選べます。総額の単位未満の端数は別に調整します。全員ピンゾロは振り直し。仮想精算用。負担上限なし。</details></main><footer class="app-footer"><div id="sum" aria-live="polite"></div><div class="actions"><button id="reset">リセット</button><button id="copy">結果コピー</button></div></footer></div><script src="./rounds.js"></script><script>
 const roles=[['ピンゾロ',0],['アラシ',10],['シゴロ',15],['6の目',18],['5の目',24],['4の目',30],['3の目',36],['2の目',42],['1の目',48],['目なし',54],['ヒフミ',60]];const $=id=>document.getElementById(id);let state={total:20000,unit:1,n:4,p:Array.from({length:20},(_,i)=>({name:String.fromCharCode(65+i),r:5}))};function readSavedBill(){
   try{
-    const saved=JSON.parse(localStorage.getItem('chinchiro'));
+    const store=typeof window==='undefined' ? null : window.ChinchiroRounds;
+    const saved=store?.readBill ? store.readBill() : JSON.parse(localStorage.getItem('chinchiro'));
     if(!saved||!Array.isArray(saved.p)||saved.p.length!==20)return false;
     if(![1,10,100,500,1000].includes(saved.unit))saved.unit=1;
     state=saved;
@@ -272,7 +273,17 @@ function queueWrite(action){
   });
   return pendingWrites;
 }
-function reloadBill(){if(!memoryOnly&&readSavedBill())render();}
+function showScoreProgress(){
+  const line=$('score-progress');
+  let round;
+  try{round=window.ChinchiroRounds.read();}catch{}
+  line.hidden=!round?.configured;
+  if(line.hidden)return;
+  const confirmed=round.players.filter(player=>player.confirmedId!=null).length;
+  line.textContent='投球から反映済み '+confirmed+' / '+round.players.length+'人'+
+    (confirmed<round.players.length?' · 残りの人は表で選んだ役で計算しています。':'');
+}
+function reloadBill(){if(!memoryOnly&&readSavedBill())render();showScoreProgress();}
 function changeBill(patch){
   return queueWrite(async()=>{
     if(memoryOnly){
@@ -281,6 +292,7 @@ function changeBill(patch){
       if('rotateRole' in patch)rotateShare(patch.rotateRole);
     }else{
       state=await window.ChinchiroRounds.patchBill(patch);
+      if('n' in patch)showScoreProgress();
       showSaveError('');
     }
     render();
@@ -289,7 +301,7 @@ function changeBill(patch){
 function setPlayerRole(slot,role){
   return queueWrite(async()=>{
     if(memoryOnly)state.p[slot].r=role;
-    else{await window.ChinchiroRounds.manualRole(slot,role);readSavedBill();showSaveError('');}
+    else{await window.ChinchiroRounds.manualRole(slot,role);readSavedBill();showSaveError('');showScoreProgress();}
     render();
   });
 }
@@ -299,7 +311,7 @@ $('count').onchange=()=>changeBill({n:Number($('count').value)});
 $('unit').onchange=()=>changeBill({unit:Number($('unit').value)});
 $('reset').onclick=()=>queueWrite(async()=>{
   if(memoryOnly)state.p.forEach(p=>p.r=5);
-  else{await window.ChinchiroRounds.clearRoles();readSavedBill();showSaveError('');}
+  else{await window.ChinchiroRounds.clearRoles();readSavedBill();showSaveError('');showScoreProgress();}
   render();
 });
 function recoverBill(){
@@ -309,8 +321,9 @@ function recoverBill(){
     reloadBill();
   });
 }
+window.ChinchiroRounds?.subscribe?.(recoverBill);
 window.addEventListener('pageshow',recoverBill);
-window.addEventListener('storage',event=>{if(event.key==='chinchiro'||event.key===null)reloadBill();});
+window.addEventListener('storage',event=>{if(event.key==='chinchiro'||event.key===null)reloadBill();else if(event.key==='chinchiro-rounds-v1')showScoreProgress();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)recoverBill();});
 document.querySelector('.app-nav a').addEventListener('click',async event=>{
   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;

@@ -393,7 +393,9 @@ function init() {
     window.addEventListener('storage', event => {
       if (!event.key || event.key === 'chinchiro' || event.key === 'chinchiro-rounds-v1') roundUi.refresh();
     });
-    window.addEventListener('pageshow', () => roundUi.refresh());
+    window.ChinchiroRounds?.subscribe?.(() => roundUi.sync());
+    window.addEventListener('pageshow', () => roundUi.sync());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) roundUi.sync(); });
   }
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
