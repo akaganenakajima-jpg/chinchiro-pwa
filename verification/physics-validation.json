@@ -1,0 +1,3503 @@
+{
+  "status": "complete",
+  "generatedAt": "2026-11-30T06:13:38.829Z",
+  "node": "v25.6.1",
+  "engine": {
+    "name": "cannon-es",
+    "version": "0.20.0"
+  },
+  "dimensionsMm": {
+    "diceSize": 15,
+    "bowlOuterDiameter": 175,
+    "bowlOuterHeight": 90,
+    "wallThickness": 5,
+    "bottomThickness": 5,
+    "minHoldHeight": 100,
+    "holdHeight": 125,
+    "maxHoldHeight": 150
+  },
+  "mmPerSceneUnit": 27.27272727272727,
+  "actualGravityMps2": 9.81,
+  "physicalConfiguration": {
+    "bottomRadius": 2.3,
+    "topRadius": 3.0250000000000004,
+    "height": 3.116666666666667,
+    "diceSize": 0.55,
+    "wallThickness": 0.18333333333333335,
+    "segments": 48,
+    "tableY": -0.18333333333333335,
+    "holdHeight": 4.583333333333334,
+    "minHoldHeight": 3.666666666666667,
+    "maxHoldHeight": 5.500000000000001,
+    "restitution": 0.55,
+    "friction": 0.22,
+    "diceRestitution": 0.3,
+    "diceFriction": 0.28,
+    "linearDamping": 0.12,
+    "angularDamping": 0.16,
+    "safeHandRadius": 0.7110580837556759
+  },
+  "presentation": {
+    "preContactTimeScale": 6.0553007081949835,
+    "postContactTimeScale": 2.2,
+    "note": "Free fall follows the SI time conversion; after the first bowl contact playback slows for readability. Durations are computed presentation times, not measured device frame delays."
+  },
+  "sourceSha256": {
+    "src/physics.js": "2a5bdd3693b74277ad24caab8c8869d0990290b2abb6040959759369b1578221",
+    "src/gesture.js": "ce7b97415544d24a7993eded5ba14f50a3042e4abfea32b73b3bd7286a4a4387",
+    "src/launch.js": "169870bfbb71b88c66ffc0490881489328decd8b1f177cd8b7bd52b97986c4b5",
+    "src/timing.js": "14172fa60aaae5891121a30796aaeda3071ac248f8e3ae0e09c5bd977b9e5dab",
+    "src/dimensions.js": "2995bcdd8ae936a8920c7403069ee16b66ebf7e321dcd2213fddb41b1db27966"
+  },
+  "sourceSha256LfNormalized": {
+    "src/physics.js": "2a5bdd3693b74277ad24caab8c8869d0990290b2abb6040959759369b1578221",
+    "src/gesture.js": "de6bd96c8fa975ce611bdbc0a5e231a694d31df3ec80c7273677c293cbfb3d7c",
+    "src/launch.js": "169870bfbb71b88c66ffc0490881489328decd8b1f177cd8b7bd52b97986c4b5",
+    "src/timing.js": "14172fa60aaae5891121a30796aaeda3071ac248f8e3ae0e09c5bd977b9e5dab",
+    "src/dimensions.js": "2995bcdd8ae936a8920c7403069ee16b66ebf7e321dcd2213fddb41b1db27966"
+  },
+  "hashNotes": "Raw byte SHA-256 matches tested local/ZIP files. LF-normalized SHA-256 replaces CRLF with LF and permits comparison with GitHub line-ending normalization.",
+  "primary": {
+    "safe": {
+      "count": 1200,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.003191000602734924
+      ],
+      "cocked": 25,
+      "cockedRate": 0.020833333333333332,
+      "meanDisplaySeconds": 1.8284244532558418,
+      "meanUntilStabilityWindowSeconds": 1.5102426350740195,
+      "meanTurnsPerDie": 1.2629052255150404,
+      "meanFloorPathMmPerDie": 55.30783854539069,
+      "meanPostContactPathMmPerDie": 70.41690272634506
+    },
+    "strong": {
+      "count": 3000,
+      "shonben": 62,
+      "shonbenRate": 0.020666666666666667,
+      "shonbenWilson95": [
+        0.016155298848091637,
+        0.026404024129920857
+      ],
+      "cocked": 61,
+      "cockedRate": 0.02033333333333333,
+      "meanDisplaySeconds": 1.8860963132948054,
+      "meanUntilStabilityWindowSeconds": 1.5679144951129897,
+      "meanTurnsPerDie": 2.720503488968272,
+      "meanFloorPathMmPerDie": 68.33917313308383,
+      "meanPostContactPathMmPerDie": 111.76507280262649
+    },
+    "mainThrows": 4200,
+    "definition": "Each height has the same sample count within a scenario. No exploratory trial or supplementary button/quiet trial is included in the primary rate."
+  },
+  "audit": {
+    "totalThrows": 6000,
+    "allThreeEntered": 6000,
+    "contactBeforeAllEntered": 0,
+    "escapeBeforeAllEntered": 0,
+    "escapedWithoutContact": 0,
+    "shonbenWithMissingExitEvents": 0,
+    "escapedDiceEvents": 66
+  },
+  "results": [
+    {
+      "heightMm": 100,
+      "scenario": "safe",
+      "seedRange": [
+        3000000,
+        3000399
+      ],
+      "summary": {
+        "count": 400,
+        "kinds": {
+          "valid": 395,
+          "shonben": 0,
+          "cocked": 5
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.009512294334296508
+        ],
+        "cockedRate": 0.0125,
+        "cockedWilson95": [
+          0.005350750779971611,
+          0.028923736195967484
+        ],
+        "allThreeEntered": 400,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.407729166666681,
+          "median": 4.35833333333334,
+          "p95": 5.375000000000057
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7279125148485932,
+          "p95": 0.8876520356331377
+        },
+        "displaySeconds": {
+          "mean": 1.7636722701734902,
+          "median": 1.7398931979135253,
+          "p95": 2.204426084116231
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.4454904519916698,
+          "p95": 1.886244265934413
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 63.84319501668279,
+          "postContactMedianPerDie": 63.54258317696147,
+          "floorMeanPerDie": 52.481042394896555,
+          "floorMedianPerDie": 50.927470727399914,
+          "floorP10PerDie": 28.661276790785827
+        },
+        "turns": {
+          "mean": 1.1142401013644898,
+          "median": 1.0996932650854976,
+          "belowHalf": 21,
+          "diceCount": 1200
+        },
+        "contactsDiceMean": 9.03,
+        "contactsBowlMean": 120.965,
+        "reboundsMean": 8.195,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 389
+        },
+        "faceCountsOnValid": [
+          189,
+          208,
+          194,
+          201,
+          182,
+          211
+        ],
+        "directionBins": [
+          {
+            "count": 39,
+            "shonben": 0
+          },
+          {
+            "count": 43,
+            "shonben": 0
+          },
+          {
+            "count": 69,
+            "shonben": 0
+          },
+          {
+            "count": 42,
+            "shonben": 0
+          },
+          {
+            "count": 52,
+            "shonben": 0
+          },
+          {
+            "count": 42,
+            "shonben": 0
+          },
+          {
+            "count": 45,
+            "shonben": 0
+          },
+          {
+            "count": 57,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 400,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 0
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 3
+        },
+        {
+          "through": 300,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.012642971224546036
+          ],
+          "cocked": 4
+        },
+        {
+          "through": 400,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.009512294334296508
+          ],
+          "cocked": 5
+        }
+      ],
+      "sourceReport": "physical-final-safe.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "safe",
+      "seedRange": [
+        3100000,
+        3100399
+      ],
+      "summary": {
+        "count": 400,
+        "kinds": {
+          "valid": 394,
+          "shonben": 0,
+          "cocked": 6
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.009512294334296508
+        ],
+        "cockedRate": 0.015,
+        "cockedWilson95": [
+          0.0068922919194408915,
+          0.03233463358482672
+        ],
+        "allThreeEntered": 400,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.613187500000023,
+          "median": 4.566666666666683,
+          "p95": 5.541666666666732
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7618428418850829,
+          "p95": 0.915176129761298
+        },
+        "displaySeconds": {
+          "mean": 1.8244083546255272,
+          "median": 1.803238404551379,
+          "p95": 2.2464202227332195
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.506226536443711,
+          "p95": 1.928238404551401
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 71.35436527602388,
+          "postContactMedianPerDie": 70.88492119257562,
+          "floorMeanPerDie": 56.30109218888356,
+          "floorMedianPerDie": 54.54633042492084,
+          "floorP10PerDie": 31.733472948280234
+        },
+        "turns": {
+          "mean": 1.266916491120671,
+          "median": 1.2437034583780848,
+          "belowHalf": 6,
+          "diceCount": 1200
+        },
+        "contactsDiceMean": 9.9,
+        "contactsBowlMean": 119.925,
+        "reboundsMean": 8.4425,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 389
+        },
+        "faceCountsOnValid": [
+          165,
+          198,
+          227,
+          208,
+          187,
+          197
+        ],
+        "directionBins": [
+          {
+            "count": 58,
+            "shonben": 0
+          },
+          {
+            "count": 55,
+            "shonben": 0
+          },
+          {
+            "count": 48,
+            "shonben": 0
+          },
+          {
+            "count": 38,
+            "shonben": 0
+          },
+          {
+            "count": 50,
+            "shonben": 0
+          },
+          {
+            "count": 42,
+            "shonben": 0
+          },
+          {
+            "count": 48,
+            "shonben": 0
+          },
+          {
+            "count": 50,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 400,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 0
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 1
+        },
+        {
+          "through": 300,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.012642971224546036
+          ],
+          "cocked": 4
+        },
+        {
+          "through": 400,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.009512294334296508
+          ],
+          "cocked": 6
+        }
+      ],
+      "sourceReport": "physical-final-safe.json"
+    },
+    {
+      "heightMm": 150,
+      "scenario": "safe",
+      "seedRange": [
+        3200000,
+        3200399
+      ],
+      "summary": {
+        "count": 400,
+        "kinds": {
+          "valid": 386,
+          "shonben": 0,
+          "cocked": 14
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.009512294334296508
+        ],
+        "cockedRate": 0.035,
+        "cockedWilson95": [
+          0.02096129419797776,
+          0.057885139532918004
+        ],
+        "allThreeEntered": 400,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.836437500000028,
+          "median": 4.7583333333333595,
+          "p95": 5.866666666666748
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7987113659697528,
+          "p95": 0.9688481133112108
+        },
+        "displaySeconds": {
+          "mean": 1.897192734968509,
+          "median": 1.8614195276949455,
+          "p95": 2.3627957324013784
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.5790109167866886,
+          "p95": 2.04461391421956
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 76.05314788632795,
+          "postContactMedianPerDie": 73.60516130981033,
+          "floorMeanPerDie": 57.141381052392035,
+          "floorMedianPerDie": 54.539412672216656,
+          "floorP10PerDie": 30.825207833043105
+        },
+        "turns": {
+          "mean": 1.407559084059963,
+          "median": 1.3666678307302895,
+          "belowHalf": 3,
+          "diceCount": 1200
+        },
+        "contactsDiceMean": 12.2,
+        "contactsBowlMean": 123.1175,
+        "reboundsMean": 8.64,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 394
+        },
+        "faceCountsOnValid": [
+          198,
+          173,
+          222,
+          207,
+          182,
+          176
+        ],
+        "directionBins": [
+          {
+            "count": 42,
+            "shonben": 0
+          },
+          {
+            "count": 53,
+            "shonben": 0
+          },
+          {
+            "count": 48,
+            "shonben": 0
+          },
+          {
+            "count": 50,
+            "shonben": 0
+          },
+          {
+            "count": 56,
+            "shonben": 0
+          },
+          {
+            "count": 38,
+            "shonben": 0
+          },
+          {
+            "count": 54,
+            "shonben": 0
+          },
+          {
+            "count": 53,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 400,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 6
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 8
+        },
+        {
+          "through": 300,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.012642971224546036
+          ],
+          "cocked": 13
+        },
+        {
+          "through": 400,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.009512294334296508
+          ],
+          "cocked": 14
+        }
+      ],
+      "sourceReport": "physical-final-safe.json"
+    },
+    {
+      "heightMm": 100,
+      "scenario": "aggressive",
+      "seedRange": [
+        4000000,
+        4000999
+      ],
+      "summary": {
+        "count": 1000,
+        "kinds": {
+          "valid": 977,
+          "shonben": 9,
+          "cocked": 14
+        },
+        "shonbenRate": 0.009,
+        "shonbenWilson95": [
+          0.004742060667477063,
+          0.01701581616533807
+        ],
+        "cockedRate": 0.014,
+        "cockedWilson95": [
+          0.00835757513042392,
+          0.02336203411753566
+        ],
+        "allThreeEntered": 1000,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 9,
+        "shonbenWithBowlContacts": 9,
+        "seconds": {
+          "mean": 4.0880416666666735,
+          "median": 4.016666666666656,
+          "p95": 5.191666666666714
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.6751178617990166,
+          "p95": 0.8573755320921612
+        },
+        "displaySeconds": {
+          "mean": 1.8181910845641553,
+          "median": 1.7847591163725665,
+          "p95": 2.3257310489955425
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.5000092663823377,
+          "p95": 2.0075492308137246
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 115.7260723547638,
+          "postContactMedianPerDie": 112.93624327668213,
+          "floorMeanPerDie": 71.29218987552473,
+          "floorMedianPerDie": 66.26305294375635,
+          "floorP10PerDie": 31.83511853201746
+        },
+        "turns": {
+          "mean": 2.431050917243078,
+          "median": 2.3037604394618203,
+          "belowHalf": 0,
+          "diceCount": 3000
+        },
+        "contactsDiceMean": 22.012,
+        "contactsBowlMean": 131.369,
+        "reboundsMean": 8.449,
+        "horizontalLaunchRetained": {
+          "mean": 0.8709856369362678,
+          "min": 0.5199205228127539,
+          "zeroCount": 0,
+          "sampleCount": 1000
+        },
+        "faceCountsOnValid": [
+          517,
+          485,
+          502,
+          488,
+          472,
+          467
+        ],
+        "directionBins": [
+          {
+            "count": 113,
+            "shonben": 1
+          },
+          {
+            "count": 135,
+            "shonben": 0
+          },
+          {
+            "count": 109,
+            "shonben": 1
+          },
+          {
+            "count": 128,
+            "shonben": 0
+          },
+          {
+            "count": 140,
+            "shonben": 2
+          },
+          {
+            "count": 109,
+            "shonben": 1
+          },
+          {
+            "count": 134,
+            "shonben": 4
+          },
+          {
+            "count": 132,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 240,
+            "shonben": 1
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 404,
+            "shonben": 2
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 356,
+            "shonben": 6
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 3
+        },
+        {
+          "through": 200,
+          "shonben": 1,
+          "rate": 0.005,
+          "wilson95": [
+            0.0008831687156009814,
+            0.02777370439789293
+          ],
+          "cocked": 4
+        },
+        {
+          "through": 300,
+          "shonben": 1,
+          "rate": 0.0033333333333333335,
+          "wilson95": [
+            0.0005886577218511581,
+            0.018636693694531237
+          ],
+          "cocked": 5
+        },
+        {
+          "through": 400,
+          "shonben": 3,
+          "rate": 0.0075,
+          "wilson95": [
+            0.0025538891952499396,
+            0.021815720724032123
+          ],
+          "cocked": 6
+        },
+        {
+          "through": 500,
+          "shonben": 3,
+          "rate": 0.006,
+          "wilson95": [
+            0.002042596271960238,
+            0.017490252104053375
+          ],
+          "cocked": 7
+        },
+        {
+          "through": 600,
+          "shonben": 3,
+          "rate": 0.005,
+          "wilson95": [
+            0.001701877658278013,
+            0.014596206345285693
+          ],
+          "cocked": 9
+        },
+        {
+          "through": 700,
+          "shonben": 4,
+          "rate": 0.005714285714285714,
+          "wilson95": [
+            0.0022243515484418625,
+            0.014599691241726847
+          ],
+          "cocked": 12
+        },
+        {
+          "through": 800,
+          "shonben": 6,
+          "rate": 0.0075,
+          "wilson95": [
+            0.0034417187729373754,
+            0.01626547428965352
+          ],
+          "cocked": 12
+        },
+        {
+          "through": 900,
+          "shonben": 8,
+          "rate": 0.008888888888888889,
+          "wilson95": [
+            0.004510886163529186,
+            0.017441480180212864
+          ],
+          "cocked": 13
+        },
+        {
+          "through": 1000,
+          "shonben": 9,
+          "rate": 0.009,
+          "wilson95": [
+            0.004742060667477063,
+            0.01701581616533807
+          ],
+          "cocked": 14
+        }
+      ],
+      "sourceReport": "physical-final-aggressive.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "aggressive",
+      "seedRange": [
+        4100000,
+        4100999
+      ],
+      "summary": {
+        "count": 1000,
+        "kinds": {
+          "valid": 962,
+          "shonben": 18,
+          "cocked": 20
+        },
+        "shonbenRate": 0.018,
+        "shonbenWilson95": [
+          0.011415740009567788,
+          0.028273255170507345
+        ],
+        "cockedRate": 0.02,
+        "cockedWilson95": [
+          0.012983682916415136,
+          0.030690005229717786
+        ],
+        "allThreeEntered": 1000,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 18,
+        "shonbenWithBowlContacts": 18,
+        "seconds": {
+          "mean": 4.281858333333349,
+          "median": 4.216666666666666,
+          "p95": 5.516666666666731
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7071256308606539,
+          "p95": 0.911047515642074
+        },
+        "displaySeconds": {
+          "mean": 1.8887687572107597,
+          "median": 1.857410284004958,
+          "p95": 2.452107253701957
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.5705869390289406,
+          "p95": 2.133925435520139
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 111.67234101655757,
+          "postContactMedianPerDie": 108.65318795199882,
+          "floorMeanPerDie": 68.09564825906526,
+          "floorMedianPerDie": 63.275730464567246,
+          "floorP10PerDie": 29.967442175190968
+        },
+        "turns": {
+          "mean": 2.7260909300243568,
+          "median": 2.5637679852809887,
+          "belowHalf": 0,
+          "diceCount": 3000
+        },
+        "contactsDiceMean": 20.85,
+        "contactsBowlMean": 130.957,
+        "reboundsMean": 8.606,
+        "horizontalLaunchRetained": {
+          "mean": 0.6372029296723194,
+          "min": 0.285207508597523,
+          "zeroCount": 0,
+          "sampleCount": 1000
+        },
+        "faceCountsOnValid": [
+          466,
+          529,
+          456,
+          457,
+          465,
+          513
+        ],
+        "directionBins": [
+          {
+            "count": 133,
+            "shonben": 3
+          },
+          {
+            "count": 114,
+            "shonben": 1
+          },
+          {
+            "count": 136,
+            "shonben": 5
+          },
+          {
+            "count": 122,
+            "shonben": 0
+          },
+          {
+            "count": 135,
+            "shonben": 1
+          },
+          {
+            "count": 125,
+            "shonben": 3
+          },
+          {
+            "count": 109,
+            "shonben": 3
+          },
+          {
+            "count": 126,
+            "shonben": 2
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 273,
+            "shonben": 4
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 350,
+            "shonben": 3
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 377,
+            "shonben": 11
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 1,
+          "rate": 0.01,
+          "wilson95": [
+            0.0017674320641406505,
+            0.054486196178705315
+          ],
+          "cocked": 3
+        },
+        {
+          "through": 200,
+          "shonben": 5,
+          "rate": 0.025,
+          "wilson95": [
+            0.01072471965176126,
+            0.05717834040664198
+          ],
+          "cocked": 3
+        },
+        {
+          "through": 300,
+          "shonben": 7,
+          "rate": 0.023333333333333334,
+          "wilson95": [
+            0.011347660299125234,
+            0.04737197226827532
+          ],
+          "cocked": 9
+        },
+        {
+          "through": 400,
+          "shonben": 9,
+          "rate": 0.0225,
+          "wilson95": [
+            0.011881583530495034,
+            0.04220265755875813
+          ],
+          "cocked": 11
+        },
+        {
+          "through": 500,
+          "shonben": 11,
+          "rate": 0.022,
+          "wilson95": [
+            0.012328008269927582,
+            0.03896086121131637
+          ],
+          "cocked": 11
+        },
+        {
+          "through": 600,
+          "shonben": 12,
+          "rate": 0.02,
+          "wilson95": [
+            0.011477178627043526,
+            0.03463005434610916
+          ],
+          "cocked": 12
+        },
+        {
+          "through": 700,
+          "shonben": 12,
+          "rate": 0.017142857142857144,
+          "wilson95": [
+            0.009833154716839518,
+            0.02972328014754495
+          ],
+          "cocked": 12
+        },
+        {
+          "through": 800,
+          "shonben": 13,
+          "rate": 0.01625,
+          "wilson95": [
+            0.009520810762762573,
+            0.027602751966228994
+          ],
+          "cocked": 15
+        },
+        {
+          "through": 900,
+          "shonben": 14,
+          "rate": 0.015555555555555555,
+          "wilson95": [
+            0.009288395231460089,
+            0.025940635822547905
+          ],
+          "cocked": 15
+        },
+        {
+          "through": 1000,
+          "shonben": 18,
+          "rate": 0.018,
+          "wilson95": [
+            0.011415740009567788,
+            0.028273255170507345
+          ],
+          "cocked": 20
+        }
+      ],
+      "sourceReport": "physical-final-aggressive.json"
+    },
+    {
+      "heightMm": 150,
+      "scenario": "aggressive",
+      "seedRange": [
+        4200000,
+        4200999
+      ],
+      "summary": {
+        "count": 1000,
+        "kinds": {
+          "valid": 938,
+          "shonben": 35,
+          "cocked": 27
+        },
+        "shonbenRate": 0.035,
+        "shonbenWilson95": [
+          0.02527226301711295,
+          0.04828662237445333
+        ],
+        "cockedRate": 0.027,
+        "cockedWilson95": [
+          0.018621382774294995,
+          0.03899873075304015
+        ],
+        "allThreeEntered": 1000,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 34,
+        "shonbenWithBowlContacts": 35,
+        "seconds": {
+          "mean": 4.46460000000002,
+          "median": 4.350000000000006,
+          "p95": 5.741666666666742
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7373044238674747,
+          "p95": 0.9482050427150904
+        },
+        "displaySeconds": {
+          "mean": 1.9513290981094908,
+          "median": 1.898722951959255,
+          "p95": 2.536462793029331
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.633147279927671,
+          "p95": 2.218280974847513
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 107.89680503655968,
+          "postContactMedianPerDie": 104.62420977603801,
+          "floorMeanPerDie": 65.62968126466144,
+          "floorMedianPerDie": 60.79595054774146,
+          "floorP10PerDie": 27.53388254147133
+        },
+        "turns": {
+          "mean": 3.0043686196373924,
+          "median": 2.8376629176113157,
+          "belowHalf": 0,
+          "diceCount": 3000
+        },
+        "contactsDiceMean": 19.776,
+        "contactsBowlMean": 129.688,
+        "reboundsMean": 8.985,
+        "horizontalLaunchRetained": {
+          "mean": 0.4528435522152577,
+          "min": 0.20137253147549927,
+          "zeroCount": 0,
+          "sampleCount": 1000
+        },
+        "faceCountsOnValid": [
+          463,
+          458,
+          462,
+          498,
+          471,
+          462
+        ],
+        "directionBins": [
+          {
+            "count": 108,
+            "shonben": 2
+          },
+          {
+            "count": 130,
+            "shonben": 6
+          },
+          {
+            "count": 117,
+            "shonben": 7
+          },
+          {
+            "count": 146,
+            "shonben": 2
+          },
+          {
+            "count": 127,
+            "shonben": 5
+          },
+          {
+            "count": 132,
+            "shonben": 6
+          },
+          {
+            "count": 126,
+            "shonben": 5
+          },
+          {
+            "count": 114,
+            "shonben": 2
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 258,
+            "shonben": 2
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 341,
+            "shonben": 16
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 401,
+            "shonben": 17
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 5,
+          "rate": 0.05,
+          "wilson95": [
+            0.02154367915436796,
+            0.11175046923191913
+          ],
+          "cocked": 3
+        },
+        {
+          "through": 200,
+          "shonben": 10,
+          "rate": 0.05,
+          "wilson95": [
+            0.02738264560076393,
+            0.08957814813877599
+          ],
+          "cocked": 4
+        },
+        {
+          "through": 300,
+          "shonben": 15,
+          "rate": 0.05,
+          "wilson95": [
+            0.03053164062934728,
+            0.08084703347274415
+          ],
+          "cocked": 6
+        },
+        {
+          "through": 400,
+          "shonben": 18,
+          "rate": 0.045,
+          "wilson95": [
+            0.028651458653886006,
+            0.07000472919032381
+          ],
+          "cocked": 11
+        },
+        {
+          "through": 500,
+          "shonben": 21,
+          "rate": 0.042,
+          "wilson95": [
+            0.027632310108451703,
+            0.06335158575433016
+          ],
+          "cocked": 12
+        },
+        {
+          "through": 600,
+          "shonben": 23,
+          "rate": 0.03833333333333333,
+          "wilson95": [
+            0.025677277815960083,
+            0.0568633594533569
+          ],
+          "cocked": 14
+        },
+        {
+          "through": 700,
+          "shonben": 24,
+          "rate": 0.03428571428571429,
+          "wilson95": [
+            0.02314646061970339,
+            0.050508562356004705
+          ],
+          "cocked": 16
+        },
+        {
+          "through": 800,
+          "shonben": 29,
+          "rate": 0.03625,
+          "wilson95": [
+            0.02535643344178793,
+            0.05157597423897659
+          ],
+          "cocked": 20
+        },
+        {
+          "through": 900,
+          "shonben": 33,
+          "rate": 0.03666666666666667,
+          "wilson95": [
+            0.02622612644564075,
+            0.05104567619087606
+          ],
+          "cocked": 25
+        },
+        {
+          "through": 1000,
+          "shonben": 35,
+          "rate": 0.035,
+          "wilson95": [
+            0.02527226301711295,
+            0.04828662237445333
+          ],
+          "cocked": 27
+        }
+      ],
+      "sourceReport": "physical-final-aggressive.json"
+    },
+    {
+      "heightMm": 100,
+      "scenario": "quiet",
+      "seedRange": [
+        5000000,
+        5000199
+      ],
+      "summary": {
+        "count": 200,
+        "kinds": {
+          "valid": 197,
+          "shonben": 0,
+          "cocked": 3
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.018845326377266575
+        ],
+        "cockedRate": 0.015,
+        "cockedWilson95": [
+          0.00511423779325831,
+          0.04316572879269026
+        ],
+        "allThreeEntered": 200,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.407875000000013,
+          "median": 4.350000000000006,
+          "p95": 5.366666666666723
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7279365984309557,
+          "p95": 0.8862758309267296
+        },
+        "displaySeconds": {
+          "mean": 1.762388020566652,
+          "median": 1.7361053191256461,
+          "p95": 2.195814857165411
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.4442062023848345,
+          "p95": 1.8776330389835925
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 63.46043171718109,
+          "postContactMedianPerDie": 62.47679880234865,
+          "floorMeanPerDie": 52.12820840091633,
+          "floorMedianPerDie": 50.97363394038202,
+          "floorP10PerDie": 29.13554608213933
+        },
+        "turns": {
+          "mean": 1.071370925851683,
+          "median": 1.0578450632507037,
+          "belowHalf": 19,
+          "diceCount": 600
+        },
+        "contactsDiceMean": 7.58,
+        "contactsBowlMean": 120.25,
+        "reboundsMean": 7.985,
+        "horizontalLaunchRetained": {
+          "mean": null,
+          "min": null,
+          "zeroCount": 0,
+          "sampleCount": 0
+        },
+        "faceCountsOnValid": [
+          97,
+          89,
+          121,
+          91,
+          98,
+          95
+        ],
+        "directionBins": [
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 200,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 1
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 3
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 100,
+      "scenario": "button-default",
+      "seedRange": [
+        5000000,
+        5000099
+      ],
+      "summary": {
+        "count": 100,
+        "kinds": {
+          "valid": 99,
+          "shonben": 0,
+          "cocked": 1
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.03699349820698568
+        ],
+        "cockedRate": 0.01,
+        "cockedWilson95": [
+          0.0017674320641406505,
+          0.054486196178705315
+        ],
+        "allThreeEntered": 100,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.3830000000000116,
+          "median": 4.250000000000001,
+          "p95": 5.458333333333394
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7238286273823278,
+          "p95": 0.9014140826972178
+        },
+        "displaySeconds": {
+          "mean": 1.7660094649491394,
+          "median": 1.7051208181599233,
+          "p95": 2.2543632424023747
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.4478276467673212,
+          "p95": 1.9361814242205568
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 61.45663847366622,
+          "postContactMedianPerDie": 59.706943220083936,
+          "floorMeanPerDie": 48.30295587517823,
+          "floorMedianPerDie": 47.36292168015645,
+          "floorP10PerDie": 29.782117287305415
+        },
+        "turns": {
+          "mean": 1.4044198284556846,
+          "median": 1.3921408616232211,
+          "belowHalf": 0,
+          "diceCount": 300
+        },
+        "contactsDiceMean": 13.88,
+        "contactsBowlMean": 118.84,
+        "reboundsMean": 8.29,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 100
+        },
+        "faceCountsOnValid": [
+          41,
+          61,
+          54,
+          46,
+          42,
+          53
+        ],
+        "directionBins": [
+          {
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 1
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 100,
+      "scenario": "button-max",
+      "seedRange": [
+        5000000,
+        5000099
+      ],
+      "summary": {
+        "count": 100,
+        "kinds": {
+          "valid": 97,
+          "shonben": 0,
+          "cocked": 3
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.03699349820698568
+        ],
+        "cockedRate": 0.03,
+        "cockedWilson95": [
+          0.010254524024038925,
+          0.0845193642905276
+        ],
+        "allThreeEntered": 100,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.058000000000002,
+          "median": 3.983333333333322,
+          "p95": 4.9583333333333695
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.6701566438324158,
+          "p95": 0.8188418003127367
+        },
+        "displaySeconds": {
+          "mean": 1.7933697305366436,
+          "median": 1.7599609048951679,
+          "p95": 2.2031427230770078
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.4751879123548262,
+          "p95": 1.8849609048951894
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 134.2847876378333,
+          "postContactMedianPerDie": 133.46252536129373,
+          "floorMeanPerDie": 85.24918465142683,
+          "floorMedianPerDie": 82.21111521856096,
+          "floorP10PerDie": 41.71919877755428
+        },
+        "turns": {
+          "mean": 2.708931175287899,
+          "median": 2.6249421309025402,
+          "belowHalf": 0,
+          "diceCount": 300
+        },
+        "contactsDiceMean": 20.6,
+        "contactsBowlMean": 136.34,
+        "reboundsMean": 9.18,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 100
+        },
+        "faceCountsOnValid": [
+          47,
+          43,
+          51,
+          39,
+          40,
+          71
+        ],
+        "directionBins": [
+          {
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 3
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "quiet",
+      "seedRange": [
+        5100000,
+        5100199
+      ],
+      "summary": {
+        "count": 200,
+        "kinds": {
+          "valid": 193,
+          "shonben": 0,
+          "cocked": 7
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.018845326377266575
+        ],
+        "cockedRate": 0.035,
+        "cockedWilson95": [
+          0.017055542008567192,
+          0.07047061152229073
+        ],
+        "allThreeEntered": 200,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.640833333333353,
+          "median": 4.600000000000018,
+          "p95": 5.450000000000061
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7664084009985914,
+          "p95": 0.9000378779908098
+        },
+        "displaySeconds": {
+          "mean": 1.8361787900574305,
+          "median": 1.815978245621424,
+          "p95": 2.2047535560665508
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.517996971875614,
+          "p95": 1.8865717378847322
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 69.18244323262682,
+          "postContactMedianPerDie": 68.38347586452646,
+          "floorMeanPerDie": 56.86535847767171,
+          "floorMedianPerDie": 54.03009319420326,
+          "floorP10PerDie": 31.553298418111392
+        },
+        "turns": {
+          "mean": 1.1916767522287102,
+          "median": 1.1528039806039223,
+          "belowHalf": 6,
+          "diceCount": 600
+        },
+        "contactsDiceMean": 8.56,
+        "contactsBowlMean": 123.825,
+        "reboundsMean": 8.625,
+        "horizontalLaunchRetained": {
+          "mean": null,
+          "min": null,
+          "zeroCount": 0,
+          "sampleCount": 0
+        },
+        "faceCountsOnValid": [
+          107,
+          101,
+          111,
+          81,
+          89,
+          90
+        ],
+        "directionBins": [
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 200,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 7
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 7
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "button-default",
+      "seedRange": [
+        5100000,
+        5100099
+      ],
+      "summary": {
+        "count": 100,
+        "kinds": {
+          "valid": 98,
+          "shonben": 0,
+          "cocked": 2
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.03699349820698568
+        ],
+        "cockedRate": 0.02,
+        "cockedWilson95": [
+          0.00550196755016235,
+          0.07001179072854388
+        ],
+        "allThreeEntered": 100,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.511916666666684,
+          "median": 4.475000000000012,
+          "p95": 5.458333333333394
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7451185141904594,
+          "p95": 0.9014140826972178
+        },
+        "displaySeconds": {
+          "mean": 1.7921709334018425,
+          "median": 1.773630108292064,
+          "p95": 2.2205998052617835
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.4739891152200248,
+          "p95": 1.902417987079965
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 66.19643982010507,
+          "postContactMedianPerDie": 63.97439822836309,
+          "floorMeanPerDie": 52.08341595167269,
+          "floorMedianPerDie": 48.3470227961822,
+          "floorP10PerDie": 30.247681882830502
+        },
+        "turns": {
+          "mean": 1.5327647565380484,
+          "median": 1.5127703342791656,
+          "belowHalf": 0,
+          "diceCount": 300
+        },
+        "contactsDiceMean": 15.96,
+        "contactsBowlMean": 121,
+        "reboundsMean": 8.24,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 100
+        },
+        "faceCountsOnValid": [
+          56,
+          51,
+          50,
+          46,
+          55,
+          36
+        ],
+        "directionBins": [
+          {
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 2
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "button-max",
+      "seedRange": [
+        5100000,
+        5100099
+      ],
+      "summary": {
+        "count": 100,
+        "kinds": {
+          "valid": 98,
+          "shonben": 0,
+          "cocked": 2
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.03699349820698568
+        ],
+        "cockedRate": 0.02,
+        "cockedWilson95": [
+          0.00550196755016235,
+          0.07001179072854388
+        ],
+        "allThreeEntered": 100,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.375166666666675,
+          "median": 4.183333333333331,
+          "p95": 5.225000000000049
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7225349949583033,
+          "p95": 0.8628803509177932
+        },
+        "displaySeconds": {
+          "mean": 1.9330024499301464,
+          "median": 1.8460466476413213,
+          "p95": 2.319531496126193
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.6179266923543887,
+          "p95": 2.0013496779443747
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 147.83855622536646,
+          "postContactMedianPerDie": 148.29465588096292,
+          "floorMeanPerDie": 76.14595956599474,
+          "floorMedianPerDie": 74.07119276927557,
+          "floorP10PerDie": 41.503274923345835
+        },
+        "turns": {
+          "mean": 2.970623451855189,
+          "median": 2.8442656248866296,
+          "belowHalf": 0,
+          "diceCount": 300
+        },
+        "contactsDiceMean": 20.68,
+        "contactsBowlMean": 134.06,
+        "reboundsMean": 8.81,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 100
+        },
+        "faceCountsOnValid": [
+          56,
+          50,
+          49,
+          49,
+          50,
+          40
+        ],
+        "directionBins": [
+          {
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 2
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 150,
+      "scenario": "quiet",
+      "seedRange": [
+        5200000,
+        5200199
+      ],
+      "summary": {
+        "count": 200,
+        "kinds": {
+          "valid": 195,
+          "shonben": 0,
+          "cocked": 5
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.018845326377266575
+        ],
+        "cockedRate": 0.025,
+        "cockedWilson95": [
+          0.01072471965176126,
+          0.05717834040664198
+        ],
+        "allThreeEntered": 200,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.815875000000031,
+          "median": 4.775000000000027,
+          "p95": 5.825000000000079
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7953155808566919,
+          "p95": 0.9619670897791707
+        },
+        "displaySeconds": {
+          "mean": 1.8866463362038837,
+          "median": 1.8679598158956408,
+          "p95": 2.3462680125434545
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.5684645180220658,
+          "p95": 2.028086194361636
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 78.12377665089753,
+          "postContactMedianPerDie": 75.66602338967013,
+          "floorMeanPerDie": 57.59681069693713,
+          "floorMedianPerDie": 54.672649950396895,
+          "floorP10PerDie": 32.24249164462945
+        },
+        "turns": {
+          "mean": 1.3540988361798054,
+          "median": 1.322760566443736,
+          "belowHalf": 5,
+          "diceCount": 600
+        },
+        "contactsDiceMean": 13.56,
+        "contactsBowlMean": 120.145,
+        "reboundsMean": 8.43,
+        "horizontalLaunchRetained": {
+          "mean": null,
+          "min": null,
+          "zeroCount": 0,
+          "sampleCount": 0
+        },
+        "faceCountsOnValid": [
+          101,
+          107,
+          86,
+          91,
+          104,
+          96
+        ],
+        "directionBins": [
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 200,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 1
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 5
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 150,
+      "scenario": "button-default",
+      "seedRange": [
+        5200000,
+        5200099
+      ],
+      "summary": {
+        "count": 100,
+        "kinds": {
+          "valid": 98,
+          "shonben": 0,
+          "cocked": 2
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.03699349820698568
+        ],
+        "cockedRate": 0.02,
+        "cockedWilson95": [
+          0.00550196755016235,
+          0.07001179072854388
+        ],
+        "allThreeEntered": 100,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.866166666666698,
+          "median": 4.800000000000028,
+          "p95": 5.925000000000084
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.8036209762598641,
+          "p95": 0.9784815462560669
+        },
+        "displaySeconds": {
+          "mean": 1.924181221474484,
+          "median": 1.8924172920416944,
+          "p95": 2.4061926024868274
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.6059994032926646,
+          "p95": 2.088010784305009
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 74.01755645105686,
+          "postContactMedianPerDie": 70.3176539531842,
+          "floorMeanPerDie": 55.92502884733537,
+          "floorMedianPerDie": 52.26379763223336,
+          "floorP10PerDie": 29.420395696192347
+        },
+        "turns": {
+          "mean": 1.7217352336926035,
+          "median": 1.6822337490081385,
+          "belowHalf": 0,
+          "diceCount": 300
+        },
+        "contactsDiceMean": 12.9,
+        "contactsBowlMean": 128.16,
+        "reboundsMean": 8.68,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 100
+        },
+        "faceCountsOnValid": [
+          47,
+          47,
+          50,
+          52,
+          54,
+          44
+        ],
+        "directionBins": [
+          {
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 2
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 150,
+      "scenario": "button-max",
+      "seedRange": [
+        5200000,
+        5200099
+      ],
+      "summary": {
+        "count": 100,
+        "kinds": {
+          "valid": 99,
+          "shonben": 0,
+          "cocked": 1
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.03699349820698568
+        ],
+        "cockedRate": 0.01,
+        "cockedWilson95": [
+          0.0017674320641406505,
+          0.054486196178705315
+        ],
+        "allThreeEntered": 100,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.212416666666672,
+          "median": 4.099999999999993,
+          "p95": 5.183333333333381
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.6956577170421561,
+          "p95": 0.8559993273857531
+        },
+        "displaySeconds": {
+          "mean": 1.8428187273753907,
+          "median": 1.7912861411922354,
+          "p95": 2.2837103836165027
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.5246369091935728,
+          "p95": 1.965528565434684
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 140.5490474832526,
+          "postContactMedianPerDie": 136.92554480860602,
+          "floorMeanPerDie": 74.73405398503162,
+          "floorMedianPerDie": 69.73853018089207,
+          "floorP10PerDie": 42.77704941879129
+        },
+        "turns": {
+          "mean": 2.940804890772369,
+          "median": 2.772694289243564,
+          "belowHalf": 0,
+          "diceCount": 300
+        },
+        "contactsDiceMean": 20.92,
+        "contactsBowlMean": 130.57,
+        "reboundsMean": 8.42,
+        "horizontalLaunchRetained": {
+          "mean": 0.7835329887457192,
+          "min": 0.7835329887457192,
+          "zeroCount": 0,
+          "sampleCount": 100
+        },
+        "faceCountsOnValid": [
+          47,
+          59,
+          48,
+          48,
+          46,
+          49
+        ],
+        "directionBins": [
+          {
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 100,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 1
+        }
+      ],
+      "sourceReport": "physical-final-supplement.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "button-max",
+      "seedRange": [
+        6100000,
+        6100199
+      ],
+      "summary": {
+        "count": 200,
+        "kinds": {
+          "valid": 198,
+          "shonben": 0,
+          "cocked": 2
+        },
+        "shonbenRate": 0,
+        "shonbenWilson95": [
+          0,
+          0.018845326377266575
+        ],
+        "cockedRate": 0.01,
+        "cockedWilson95": [
+          0.0027466581335444384,
+          0.0357217617161768
+        ],
+        "allThreeEntered": 200,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 0,
+        "shonbenWithBowlContacts": 0,
+        "seconds": {
+          "mean": 4.2982916666666755,
+          "median": 4.275000000000002,
+          "p95": 5.350000000000056
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.7098395065416906,
+          "p95": 0.8835234215139135
+        },
+        "displaySeconds": {
+          "mean": 1.898083384852783,
+          "median": 1.88771331430799,
+          "p95": 2.376349677944378
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.579901566670963,
+          "p95": 2.0581678597625594
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 151.19639683199802,
+          "postContactMedianPerDie": 147.9454245749239,
+          "floorMeanPerDie": 77.47310059544382,
+          "floorMedianPerDie": 73.67057241864973,
+          "floorP10PerDie": 40.60267645288841
+        },
+        "turns": {
+          "mean": 3.0050686092465186,
+          "median": 2.8697223042106508,
+          "belowHalf": 0,
+          "diceCount": 600
+        },
+        "contactsDiceMean": 19.09,
+        "contactsBowlMean": 135.54,
+        "reboundsMean": 9.105,
+        "horizontalLaunchRetained": {
+          "mean": 1,
+          "min": 1,
+          "zeroCount": 0,
+          "sampleCount": 200
+        },
+        "faceCountsOnValid": [
+          101,
+          97,
+          94,
+          96,
+          82,
+          124
+        ],
+        "directionBins": [
+          {
+            "count": 200,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 200,
+            "shonben": 0
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.03699349820698568
+          ],
+          "cocked": 0
+        },
+        {
+          "through": 200,
+          "shonben": 0,
+          "rate": 0,
+          "wilson95": [
+            0,
+            0.018845326377266575
+          ],
+          "cocked": 2
+        }
+      ],
+      "sourceReport": "physical-final-button-directions.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "button-max-left",
+      "seedRange": [
+        6100000,
+        6100199
+      ],
+      "summary": {
+        "count": 200,
+        "kinds": {
+          "valid": 198,
+          "shonben": 2,
+          "cocked": 0
+        },
+        "shonbenRate": 0.01,
+        "shonbenWilson95": [
+          0.0027466581335444384,
+          0.0357217617161768
+        ],
+        "cockedRate": 0,
+        "cockedWilson95": [
+          0,
+          0.018845326377266575
+        ],
+        "allThreeEntered": 200,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 2,
+        "shonbenWithBowlContacts": 2,
+        "seconds": {
+          "mean": 4.235416666666674,
+          "median": 4.141666666666662,
+          "p95": 5.591666666666734
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.6994560420318423,
+          "p95": 0.9234333579997461
+        },
+        "displaySeconds": {
+          "mean": 1.8720240388133724,
+          "median": 1.829518927783397,
+          "p95": 2.4886098368743386
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.5538422206315554,
+          "p95": 2.1704280186925202
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 108.72542673001796,
+          "postContactMedianPerDie": 107.04484495282809,
+          "floorMeanPerDie": 68.26533512252672,
+          "floorMedianPerDie": 62.329295701930185,
+          "floorP10PerDie": 29.995199057985957
+        },
+        "turns": {
+          "mean": 2.719503908934677,
+          "median": 2.5525953976438256,
+          "belowHalf": 0,
+          "diceCount": 600
+        },
+        "contactsDiceMean": 21.24,
+        "contactsBowlMean": 134.185,
+        "reboundsMean": 8.915,
+        "horizontalLaunchRetained": {
+          "mean": 0.7295090619008988,
+          "min": 0.7295090619008988,
+          "zeroCount": 0,
+          "sampleCount": 200
+        },
+        "faceCountsOnValid": [
+          104,
+          103,
+          93,
+          103,
+          100,
+          91
+        ],
+        "directionBins": [
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 200,
+            "shonben": 2
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 200,
+            "shonben": 2
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 2,
+          "rate": 0.02,
+          "wilson95": [
+            0.00550196755016235,
+            0.07001179072854388
+          ],
+          "cocked": 0
+        },
+        {
+          "through": 200,
+          "shonben": 2,
+          "rate": 0.01,
+          "wilson95": [
+            0.0027466581335444384,
+            0.0357217617161768
+          ],
+          "cocked": 0
+        }
+      ],
+      "sourceReport": "physical-final-button-directions.json"
+    },
+    {
+      "heightMm": 125,
+      "scenario": "button-max-right",
+      "seedRange": [
+        6100000,
+        6100199
+      ],
+      "summary": {
+        "count": 200,
+        "kinds": {
+          "valid": 194,
+          "shonben": 1,
+          "cocked": 5
+        },
+        "shonbenRate": 0.005,
+        "shonbenWilson95": [
+          0.0008831687156009814,
+          0.02777370439789293
+        ],
+        "cockedRate": 0.025,
+        "cockedWilson95": [
+          0.01072471965176126,
+          0.05717834040664198
+        ],
+        "allThreeEntered": 200,
+        "contactBeforeAllEntered": 0,
+        "escapedBeforeEntry": 0,
+        "escapedBeforeAllEntered": 0,
+        "escapedWithoutContact": 0,
+        "shonbenWithDiceContacts": 1,
+        "shonbenWithBowlContacts": 1,
+        "seconds": {
+          "mean": 4.4052916666666775,
+          "median": 4.366666666666673,
+          "p95": 5.600000000000068
+        },
+        "estimatedRealSecondsAtTimeScale": {
+          "timeScale": 6.0553007081949835,
+          "mean": 0.72750997497197,
+          "p95": 0.9248095627061541
+        },
+        "displaySeconds": {
+          "mean": 1.949348473237951,
+          "median": 1.9317916550561292,
+          "p95": 2.494809389743689
+        },
+        "displayUntilStabilityWindowSeconds": {
+          "mean": 1.6311666550561321,
+          "p95": 2.1766275715618706
+        },
+        "pathsMm": {
+          "postContactMeanPerDie": 115.60374639027619,
+          "postContactMedianPerDie": 112.70706549198887,
+          "floorMeanPerDie": 68.58978945600633,
+          "floorMedianPerDie": 62.8306705490668,
+          "floorP10PerDie": 30.05266407483609
+        },
+        "turns": {
+          "mean": 2.820964726713082,
+          "median": 2.7036311226485656,
+          "belowHalf": 0,
+          "diceCount": 600
+        },
+        "contactsDiceMean": 21.12,
+        "contactsBowlMean": 136.99,
+        "reboundsMean": 8.89,
+        "horizontalLaunchRetained": {
+          "mean": 0.7295090619008988,
+          "min": 0.7295090619008988,
+          "zeroCount": 0,
+          "sampleCount": 200
+        },
+        "faceCountsOnValid": [
+          107,
+          109,
+          85,
+          92,
+          89,
+          100
+        ],
+        "directionBins": [
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 200,
+            "shonben": 1
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "count": 0,
+            "shonben": 0
+          }
+        ],
+        "directionBinsConvention": "Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.",
+        "rawSpeedBins": [
+          {
+            "range": [
+              0,
+              3
+            ],
+            "count": 200,
+            "shonben": 1
+          },
+          {
+            "range": [
+              12,
+              14
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              14,
+              17
+            ],
+            "count": 0,
+            "shonben": 0
+          },
+          {
+            "range": [
+              17,
+              21
+            ],
+            "count": 0,
+            "shonben": 0
+          }
+        ]
+      },
+      "batches": [
+        {
+          "through": 100,
+          "shonben": 1,
+          "rate": 0.01,
+          "wilson95": [
+            0.0017674320641406505,
+            0.054486196178705315
+          ],
+          "cocked": 4
+        },
+        {
+          "through": 200,
+          "shonben": 1,
+          "rate": 0.005,
+          "wilson95": [
+            0.0008831687156009814,
+            0.02777370439789293
+          ],
+          "cocked": 5
+        }
+      ],
+      "sourceReport": "physical-final-button-directions.json"
+    }
+  ],
+  "method": {
+    "engine": "cannon-es, actual application createSimulation and gesture mappings; fixed step1/120 simulation second. Physical time equals simulation time/TIME_SCALE; length is MM_PER_UNIT millimetres per scene unit.",
+    "input": "Independent seeded RNG for input and initial orientation. Direction uniform [0,2π). Last100ms is a constant-speed swipe with6 samples20ms apart. Finger endpoints stay within scene-plane square x/z +/-2.5: midpoint uniform in rectangle eroded by half swipe distance on each axis. Physical hand clamps to bowl-safe disk, but releaseVelocity uses unclamped finger samples, exactly as actual UI. Quiet uses full finger square; stress midpoint lies on its eroded rectangle edge. Same seed/input quantiles for every candidate.",
+    "scenarios": {
+      "safe": {
+        "speed": [
+          0,
+          3
+        ],
+        "description": "Slow movement: raw finger-plane speed uniform 0–3 scene units/s."
+      }
+    },
+    "confidence": "Wilson score 95% interval per throw (at least one escaped die). Zero observed is not proof of impossibility. Face counts are descriptive only; spill-rate tuning does not establish face fairness.",
+    "safeguards": "No runtime probability check, no post-release body manipulation; physical config is fixed for every trial in a candidate."
+  },
+  "limitations": [
+    "These are probabilities within this calibrated rigid-body model and declared input distributions, not measured real-world bowl/dice probabilities.",
+    "Zero observed spills does not prove a true probability of zero. Confidence intervals are two-sided Wilson95%.",
+    "The15cm strong condition exceeds the1–3% guide; it is disclosed separately rather than hidden in the overall2.07%.",
+    "Cocked dice are not silently forced into a face result.",
+    "Rotation is integrated angular-speed magnitude and includes airborne rotation; floor path is measured after each die first collides, at centre height<=22.5mm and inside the bowl.",
+    "The apparent motion endpoint is the start of the stability-confirmation window, not an instrumented human visual judgement.",
+    "Face fairness, matching physical material coefficients, and bitwise Node/Safari equivalence have not been established."
+  ]
+}

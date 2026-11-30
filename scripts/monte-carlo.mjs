@@ -139,9 +139,12 @@ if (args['self-test'] === 'true') {
   process.exit(0);
 }
 const hashes = Object.fromEntries(await Promise.all(['src/physics.js', 'src/gesture.js', 'src/launch.js', 'src/timing.js', 'src/dimensions.js'].map(async path => [path, await sourceHash(path)])));
+const normalizedHashes = Object.fromEntries(await Promise.all(Object.keys(hashes).map(async path => [path,
+  createHash('sha256').update((await readFile(resolve(root, path), 'utf8')).replace(/\r\n/g, '\n')).digest('hex'),
+])));
 const report = {
   status: 'running', createdAt: new Date().toISOString(), node: process.version,
-  sourceSha256: hashes, commandArguments: args,
+  sourceSha256: hashes, sourceSha256LfNormalized: normalizedHashes, commandArguments: args,
   dimensionsMm: DIMENSIONS_MM, mmPerUnit: MM_PER_UNIT, timeScale: TIME_SCALE,
   actualGravityMps2: 9.81 * METRES_PER_UNIT * TIME_SCALE ** 2,
   method: {

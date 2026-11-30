@@ -24,6 +24,6 @@ Node.jsで `npm ci`、`npm test`、`npm run build` の順に実行します。�
 
 配布ファイルを変更したら `sw.js` のキャッシュ名を更新し、公開リポジトリの `release/pwa` ブランチに反映します。GitHub Pagesが同じURLを更新します。以前の確認用QRを維持する場合は `preview/` のファイルにも変更を反映し、`preview/sw.js` の専用キャッシュを更新してください。アプリはオンラインで新しいキャッシュを取得します。
 
-物理試験には `scripts/monte-carlo.mjs` を使います。各条件で初期姿勢とスワイプを生成し、本番と同じコードで着地・停止まで計算します。追試の条件と集計は同梱の検証記録に記載します。
+物理試験には `scripts/monte-carlo.mjs` を使います。各条件で初期姿勢とスワイプを生成し、本番と同じコードで着地・停止まで計算します。[6,000投の物理検証記録](verification/physics-validation.md)に投球条件と高さ別の結果があります。
 
 `node scripts/verify-browser.mjs https://akaganenakajima-jpg.github.io/chinchiro-pwa/dice.html 検証結果フォルダ` でChromeの402×874表示・タッチ・音・オフラインを再確認できます。Chromeの場所が標準のWindows環境と異なる場合は `CHROME_PATH` を指定してください。試聴WAVは `node scripts/render-audio-demo.mjs ファイル名.wav` で再生成できます。
