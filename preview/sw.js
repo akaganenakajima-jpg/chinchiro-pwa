@@ -1,4 +1,4 @@
-const CACHE = 'chinchiro-preview-v4.1.0-rc1';
+const CACHE = 'chinchiro-preview-v4.1.0-rc2';
 const FILES = ['./', './index.html', './dice.html', './dice.css', './assets/dice.bundle.js', './pwa.js', './manifest.json', './icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file =>
