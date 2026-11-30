@@ -6,15 +6,8 @@
 .table-scene{height:clamp(260px,39dvh,352px);background:#a5a5a3;box-shadow:0 8px 24px #00000012,inset 0 0 0 1px #ffffff20}
 .scene-hint{left:16px;right:16px;bottom:10px;width:max-content;max-width:calc(100% - 32px);margin:auto;padding:5px 10px;border-radius:12px;background:#232727d9;color:#fff;text-shadow:none}
 .height-picker{border:0;padding:0;margin:12px 0 0;min-width:0}
-.height-picker legend{padding:0;margin:0 0 4px;font-size:12px;font-weight:600}
-.height-options{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:12px}
-.height-options label{position:relative;flex:1;min-width:0;cursor:pointer}
-.height-options input{position:absolute;width:1px;height:1px;opacity:0;margin:0}
-.height-options span{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border-radius:8px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.height-options small{font-size:11px;font-weight:400}
-.height-options .height-default{font-size:10px;margin-left:2px}
-.height-options input:checked+span{background:var(--paper);box-shadow:0 1px 4px #00000012}
-.height-options input:focus-visible+span{outline:3px solid #66a895;outline-offset:1px}
+.height-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;font-weight:600}
+.height-title output{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
 .height-picker:disabled{opacity:.55}
 .height-picker:disabled label{cursor:default}
 @media(max-height:760px){.table-scene{height:clamp(220px,34dvh,280px)}.height-picker{margin-top:8px}}
