@@ -101,6 +101,33 @@ test('button, long press, drag and release keep the fixed physical height', asyn
   assert.deepEqual(moved.map(p=>p.y),[fixedHeight,fixedHeight]);
 });
 
+test('a stopped player cannot throw using the button or a long press; an aborted pickup releases its reservation', async () => {
+  const ui = await loadUi();
+  let allowed = false, cancelled = 0, attempts = 0;
+  ui.context.linked = {
+    reserveThrow:() => { attempts++; return allowed; },
+    cancelThrow:() => { cancelled++; },
+  };
+  runInNewContext('roundUi = linked', ui.context);
+  ui.context.actions.bindGestures();
+  const surface = ui.element('scene');
+  const pointer = {isPrimary:true,button:0,pointerId:1,clientX:170,clientY:110,preventDefault(){}};
+  ui.context.actions.throwDice();
+  surface.handlers.pointerdown(pointer);
+  assert.equal(attempts,2);
+  assert.equal(ui.launches.length,0);
+  assert.equal(ui.timers.length,0);
+  allowed = true;
+  surface.handlers.pointerdown(pointer);
+  surface.handlers.pointercancel(pointer);
+  ui.timers[0]();
+  assert.equal(cancelled,1);
+  assert.equal(ui.holds.length,0);
+  ui.context.actions.throwDice();
+  assert.equal(ui.launches.length,1);
+  assert.equal(cancelled,2,'a physical launch that was declined releases its reservation');
+});
+
 test('the game locks page magnification while leaving single-finger controls available', async () => {
   const html = await readFile(new URL('dice.html',root),'utf8');
   const css = await readFile(new URL('dice.css',root),'utf8');
