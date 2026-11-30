@@ -7,6 +7,7 @@ import { advanceSimulation } from './timing.js';
 import { MAX_SWIPE_SPEED } from './launch.js';
 import { DIMENSIONS_MM } from './dimensions.js';
 import { createDiceAudio } from './dice-audio.js';
+import { createRoundUi } from './round-ui.js';
 
 const $ = id => document.getElementById(id);
 const button = $('throw');
@@ -18,6 +19,7 @@ let simulation;
 let diceAudio;
 let renderer;
 let running = false;
+let roundUi;
 let frameId = 0;
 let lastTime = 0;
 let throwCount = 0;
@@ -199,10 +201,11 @@ function finish(result) {
     $('scene-hint').textContent = '斜め・重なりなどで判定できません。';
   } else {
     $('result-title').textContent = result.label;
-    $('result-detail').textContent = result.roleIndex === 0 ? 'ピンゾロ！ 割り勘では完全無料。' : '割り勘ページでこの役を入力できます。';
+    $('result-detail').textContent = result.roleIndex === 0 ? 'ピンゾロ！ 割り勘では完全無料。' : (roundUi ? '投球履歴から採用する役を変更できます。' : '割り勘ページでこの役を入力できます。');
     $('scene-hint').textContent = '止まった面が、そのまま結果に。';
   }
   $('scene').setAttribute('aria-label', `3つのサイコロの結果：${$('result-title').textContent}。${shown.join('、')}`);
+  roundUi?.finishThrow(result);
 }
 
 function frame(now) {
@@ -232,6 +235,7 @@ function beginRolling() {
   running = true;
   lastTime = 0;
   throwCount += 1;
+  if (roundUi) $('round-result-owner').hidden = true;
   button.disabled = strength.disabled = direction.disabled = true;
   document.body.classList.add('rolling');
   $('throw-label').textContent = 'ころがっています…';
@@ -251,8 +255,12 @@ function beginRolling() {
 
 function throwDice() {
   if (running || !simulation || simulation.isHeld()) return;
+  if (roundUi && !roundUi.reserveThrow()) return;
   diceAudio?.unlock();
-  if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180, height: BOWL.holdHeight })) return;
+  if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180, height: BOWL.holdHeight })) {
+    roundUi?.cancelThrow();
+    return;
+  }
   beginRolling();
 }
 
@@ -304,9 +312,13 @@ function endGesture(cancelled = false) {
   marker.classList.remove('held', 'pending');
   document.body.classList.remove('holding');
   if (pointerId !== null && $('scene').hasPointerCapture(pointerId)) $('scene').releasePointerCapture(pointerId);
-  if (!simulation?.isHeld()) return;
+  if (!simulation?.isHeld()) {
+    if (pointerId !== null) roundUi?.cancelThrow();
+    return;
+  }
   const velocity = cancelled ? { x: 0, y: 0, z: 0 } : throwVelocity(releaseVelocity(gestureSamples, performance.now()));
   if (simulation.release({ velocity, angularVelocity: releaseSpin(velocity) })) beginRolling();
+  else roundUi?.cancelThrow();
   gestureSamples = [];
 }
 
@@ -315,6 +327,7 @@ function bindGestures() {
   surface.addEventListener('contextmenu', event => event.preventDefault());
   surface.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || activePointer !== null || running) return;
+    if (roundUi && !roundUi.reserveThrow()) return;
     diceAudio?.unlock();
     event.preventDefault();
     activePointer = event.pointerId;
@@ -373,6 +386,16 @@ function bindGestures() {
 }
 
 function init() {
+  if (window.location?.search && new URLSearchParams(window.location.search).get('mode') === 'split') {
+    roundUi = createRoundUi({store: window.ChinchiroRounds, document, onChange() {
+      if (simulation && !running && $('scene-error').hidden) button.disabled = !roundUi.canThrow();
+    }});
+    roundUi.start();
+    window.addEventListener('storage', event => {
+      if (!event.key || event.key === 'chinchiro' || event.key === 'chinchiro-rounds-v1') roundUi.refresh();
+    });
+    window.addEventListener('pageshow', () => roundUi.refresh());
+  }
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
@@ -424,7 +447,7 @@ function init() {
     });
     syncMeshes();
     resize();
-    button.disabled = false;
+    button.disabled = !!roundUi && !roundUi.canThrow();
     $('throw-label').textContent = 'サイコロを振る';
     button.addEventListener('click', throwDice);
     bindGestures();
@@ -435,6 +458,7 @@ function init() {
       running = false;
       button.disabled = true;
       $('scene-error').hidden = false;
+      roundUi?.cancelThrow();
     });
   } catch (error) {
     console.error('3D scene initialization failed', error);
