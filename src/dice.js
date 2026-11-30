@@ -5,14 +5,18 @@ import { createSceneFraming } from './camera.js';
 import { releaseVelocity, createHandProjector, releaseSpin, throwVelocity } from './gesture.js';
 import { advanceSimulation } from './timing.js';
 import { MAX_SWIPE_SPEED } from './launch.js';
+import { MM_PER_UNIT } from './dimensions.js';
+import { createDiceAudio } from './dice-audio.js';
 
 const $ = id => document.getElementById(id);
 const button = $('throw');
 const strength = $('strength');
 const direction = $('direction');
+const heightControls = $('height-controls');
 const resultCard = document.querySelector('.result-card');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let simulation;
+let diceAudio;
 let renderer;
 let running = false;
 let frameId = 0;
@@ -31,6 +35,11 @@ let gestureSamples = [];
 let projectHand = null;
 const marker = $('hand-marker');
 
+function selectedHeight() {
+  const millimetres = Number(document.querySelector('input[name="drop-height"]:checked')?.value);
+  return [100, 125, 150].includes(millimetres) ? millimetres / MM_PER_UNIT : BOWL.holdHeight;
+}
+
 function updateControls() {
   const power = Number(strength.value);
   const powerLabel = power < 25 ? 'そっと' : power < 60 ? 'ふつう' : power < 85 ? '強め' : '思いきり';
@@ -46,7 +55,7 @@ function makeFace(value) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fffdf5';
+  ctx.fillStyle = '#fdfdfc';
   ctx.fillRect(0, 0, 256, 256);
   const positions = {
     1: [[0, 0]],
@@ -77,38 +86,64 @@ function makeFace(value) {
 }
 
 function makeBowl() {
-  const { bottomRadius: bottom, topRadius: top, height, wallThickness = 0.18 } = BOWL;
-  // The inner profile is the same straight slope used by the collision sectors.
+  const { bottomRadius: bottom, topRadius: top, height, wallThickness, tableY } = BOWL;
+  const outer = top + wallThickness;
+  // Inner floor is y=0; the underside rests on tableY, including bottom thickness.
+  // The lip stays inside the physical outside diameter and overall height.
   const profile = [
-    new THREE.Vector2(0, -0.12),
-    new THREE.Vector2(bottom + wallThickness, -0.12),
-    new THREE.Vector2(top + wallThickness, height - 0.02),
-    new THREE.Vector2(top + wallThickness * 0.85, height + 0.04),
-    new THREE.Vector2(top + wallThickness * 0.2, height + 0.04),
+    new THREE.Vector2(0, tableY),
+    new THREE.Vector2(bottom + wallThickness, tableY),
+    new THREE.Vector2(outer, height - wallThickness * 0.25),
+    new THREE.Vector2(outer - wallThickness * 0.12, height),
     new THREE.Vector2(top, height),
     new THREE.Vector2(bottom, 0),
     new THREE.Vector2(0, 0),
   ];
   const geometry = new THREE.LatheGeometry(profile, BOWL.segments || 48);
-  const material = new THREE.MeshStandardMaterial({ color: 0xf5eee0, roughness: 0.24, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshPhysicalMaterial({ color: 0x191b1c, roughness: 0.3, metalness: 0,
+    clearcoat: 0.8, clearcoatRoughness: 0.24, side: THREE.DoubleSide });
   const bowl = new THREE.Mesh(geometry, material);
   bowl.castShadow = true;
   bowl.receiveShadow = true;
   scene.add(bowl);
   resources.push(geometry, material);
-  const rimGeometry = new THREE.TorusGeometry(top + wallThickness * 0.5, 0.035, 8, 96);
-  const rimMaterial = new THREE.MeshStandardMaterial({ color: 0x406759, roughness: 0.35 });
+  const lipRadius = wallThickness * 0.18;
+  const rimGeometry = new THREE.TorusGeometry(outer - wallThickness * 0.5, lipRadius, 8, 96);
+  const rimMaterial = new THREE.MeshPhysicalMaterial({ color: 0x303335, roughness: 0.25, metalness: 0,
+    clearcoat: 0.9, clearcoatRoughness: 0.2 });
   const rim = new THREE.Mesh(rimGeometry, rimMaterial);
   rim.rotation.x = -Math.PI / 2;
-  rim.position.y = height + 0.04;
+  rim.position.y = height - lipRadius;
   scene.add(rim);
   resources.push(rimGeometry, rimMaterial);
-  const circleGeometry = new THREE.TorusGeometry(bottom * 0.91, 0.013, 6, 80);
-  const circle = new THREE.Mesh(circleGeometry, rimMaterial);
-  circle.rotation.x = -Math.PI / 2;
-  circle.position.y = 0.009;
-  scene.add(circle);
-  resources.push(circleGeometry);
+}
+
+function makeTablecloth() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#a5a5a3';
+  ctx.fillRect(0, 0, 256, 256);
+  // Low-contrast weave is mipmapped so the cloth does not shimmer on small screens.
+  for (let line = 0; line < 256; line += 4) {
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    ctx.fillRect(line, 0, 1, 256);
+    ctx.fillStyle = 'rgba(0,0,0,0.025)';
+    ctx.fillRect(0, line + 2, 256, 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(40, 40);
+  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const geometry = new THREE.PlaneGeometry(100, 100);
+  const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, metalness: 0 });
+  const table = new THREE.Mesh(geometry, material);
+  table.rotation.x = -Math.PI / 2;
+  table.position.y = BOWL.tableY;
+  table.receiveShadow = true;
+  scene.add(table);
+  resources.push(texture, geometry, material);
 }
 
 function syncMeshes() {
@@ -136,9 +171,11 @@ function resize() {
 }
 
 function finish(result) {
+  diceAudio?.end();
+  $('save-audio').disabled = !diceAudio?.canExport();
   running = false;
   document.body.classList.remove('rolling');
-  strength.disabled = direction.disabled = false;
+  strength.disabled = direction.disabled = heightControls.disabled = false;
   button.disabled = false;
   $('throw-label').textContent = 'もう一度振る';
   $('phase').textContent = result.kind === 'valid' ? '出目が決まりました' : '振り直せます';
@@ -181,10 +218,12 @@ function frame(now) {
 }
 
 function beginRolling() {
+  diceAudio?.begin();
+  $('save-audio').disabled = true;
   running = true;
   lastTime = 0;
   throwCount += 1;
-  button.disabled = strength.disabled = direction.disabled = true;
+  button.disabled = strength.disabled = direction.disabled = heightControls.disabled = true;
   document.body.classList.add('rolling');
   $('throw-label').textContent = 'ころがっています…';
   $('phase').textContent = 'サイコロが止まるまで…';
@@ -202,7 +241,8 @@ function beginRolling() {
 
 function throwDice() {
   if (running || !simulation || simulation.isHeld()) return;
-  if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180 })) return;
+  diceAudio?.unlock();
+  if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180, height: selectedHeight() })) return;
   beginRolling();
 }
 
@@ -265,6 +305,7 @@ function bindGestures() {
   surface.addEventListener('contextmenu', event => event.preventDefault());
   surface.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || activePointer !== null || running) return;
+    diceAudio?.unlock();
     event.preventDefault();
     activePointer = event.pointerId;
     pointerPosition = { clientX: event.clientX, clientY: event.clientY };
@@ -282,7 +323,7 @@ function bindGestures() {
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld(true);
       fitCamera = createSceneFraming(camera, BOWL, simulation.dice);
-      projectHand = createHandProjector(camera, surface.getBoundingClientRect(), BOWL.holdHeight);
+      projectHand = createHandProjector(camera, surface.getBoundingClientRect(), selectedHeight());
       const position = positionUnderPointer(pointerPosition);
       if (!position || !simulation.grab({ position })) { endGesture(true); return; }
       gestureSamples = [];
@@ -290,7 +331,7 @@ function bindGestures() {
       marker.classList.add('held');
       marker.classList.remove('pending');
       document.body.classList.add('holding');
-      button.disabled = strength.disabled = direction.disabled = true;
+      button.disabled = strength.disabled = direction.disabled = heightControls.disabled = true;
       $('phase').textContent = 'つかんでいます';
       $('scene-hint').textContent = '押したまま手を動かして、離す。';
       $('result-title').textContent = '器の中で位置を調整';
@@ -310,6 +351,7 @@ function bindGestures() {
   });
   surface.addEventListener('pointerup', event => {
     if (event.pointerId !== activePointer) return;
+    diceAudio?.unlock(); // Touch user activation may begin at release, not pointerdown.
     event.preventDefault();
     if (simulation.isHeld()) moveHand(event);
     endGesture(false);
@@ -326,7 +368,7 @@ function init() {
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
-    renderer.setClearColor(0x284c3c);
+    renderer.setClearColor(0xa5a5a3);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -337,23 +379,20 @@ function init() {
     camera = new THREE.OrthographicCamera(-4.2, 4.2, 4.2, -4.2, 0.1, 60);
     camera.position.set(0, 12, 5);
     camera.lookAt(0, 0.15, 0);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x35523c, 2.5));
-    const light = new THREE.DirectionalLight(0xfff4dc, 3);
+    scene.add(new THREE.HemisphereLight(0xf4f6f8, 0x777777, 1.9));
+    const light = new THREE.DirectionalLight(0xffffff, 2.8);
     light.position.set(-3, 8, 4);
     light.castShadow = true;
     light.shadow.mapSize.set(512, 512);
     Object.assign(light.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 25 });
     light.shadow.normalBias = 0.025;
     light.shadow.bias = -0.0001;
+    light.shadow.radius = 3;
     scene.add(light);
-    const tableGeometry = new THREE.PlaneGeometry(100, 100);
-    const tableMaterial = new THREE.MeshStandardMaterial({ color: 0x315441, roughness: 0.92 });
-    const table = new THREE.Mesh(tableGeometry, tableMaterial);
-    table.rotation.x = -Math.PI / 2;
-    table.position.y = BOWL.tableY ?? -0.2;
-    table.receiveShadow = true;
-    scene.add(table);
-    resources.push(tableGeometry, tableMaterial);
+    const edgeLight = new THREE.DirectionalLight(0xe8eef5, 1.4);
+    edgeLight.position.set(4, 5, -4);
+    scene.add(edgeLight);
+    makeTablecloth();
     makeBowl();
     const landingGeometry = new THREE.RingGeometry(0.25, 0.32, 48);
     const landingMaterial = new THREE.MeshBasicMaterial({color:0xffcb58,side:THREE.DoubleSide,depthTest:false,transparent:true,opacity:0.9});
@@ -364,6 +403,7 @@ function init() {
     scene.add(landingMarker);
     resources.push(landingGeometry, landingMaterial);
     simulation = createSimulation();
+    diceAudio = createDiceAudio(simulation);
     fitCamera = createSceneFraming(camera, BOWL, simulation.dice);
     const dieGeometry = new RoundedBoxGeometry(BOWL.diceSize, BOWL.diceSize, BOWL.diceSize, 2, 0.025);
     const materials = FACE_VALUES.map(makeFace);
@@ -400,21 +440,41 @@ function init() {
 
 strength.addEventListener('input', updateControls);
 direction.addEventListener('input', updateControls);
+$('sound-toggle').addEventListener('click', () => {
+  if (!diceAudio) return;
+  diceAudio.unlock();
+  diceAudio.setMuted(!diceAudio.isMuted());
+  $('sound-toggle').setAttribute('aria-pressed', String(!diceAudio.isMuted()));
+  $('sound-toggle').textContent = diceAudio.isMuted() ? '音なし' : '音あり';
+});
+$('save-audio').addEventListener('click', () => {
+  if (!diceAudio?.canExport()) return;
+  const url = URL.createObjectURL(new Blob([diceAudio.exportWav()], { type: 'audio/wav' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'チンチロ-投球音.wav';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) endGesture(true);
+  if (document.hidden) { endGesture(true); diceAudio?.pause(); }
   cancelAnimationFrame(frameId);
   frameId = 0;
   lastTime = 0;
-  if (!document.hidden && running) frameId = requestAnimationFrame(frame);
+  if (!document.hidden && running) { diceAudio?.syncClock(); frameId = requestAnimationFrame(frame); }
 });
 window.addEventListener('pagehide', () => {
   endGesture(true);
+  diceAudio?.pause();
   cancelAnimationFrame(frameId);
   frameId = 0;
 });
 window.addEventListener('pageshow', () => {
   if (running && !frameId && !document.hidden) {
     lastTime = 0;
+    diceAudio?.syncClock();
     frameId = requestAnimationFrame(frame);
   }
 });

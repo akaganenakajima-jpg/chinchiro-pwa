@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { DIMENSIONS_MM, toSceneUnits } from './dimensions.js';
 export { releaseSpin, throwVelocity } from './launch.js';
 
 // A gesture owns its camera snapshot, so camera changes never become throw velocity.
-export function createHandProjector(camera, rect, height = 4.8) {
+export function createHandProjector(camera, rect, height = toSceneUnits(DIMENSIONS_MM.holdHeight)) {
   const fixedCamera = camera.clone();
   fixedCamera.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();

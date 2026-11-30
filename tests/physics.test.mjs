@@ -121,16 +121,16 @@ test('Monte Carlo config controls physical geometry and materials per simulation
   assert.equal(sim.bowl.height, 2);
   assert.equal(sim.bowl.diceSize, 0.5);
   assert.equal(sim.world.contactmaterials[0].restitution, 0.3);
-  assert.equal(BOWL.topRadius, 3.2, 'global geometry must not be mutated');
+  assert.ok(Math.abs(BOWL.topRadius - 3.025) < 1e-10, 'global geometry must not be mutated');
   sim.dispose();
 });
 
-test('outward flicks retain speed at the hand boundary and enter before any collision', () => {
-  for (let seed = 1; seed <= 32; seed++) {
+test('outward flicks at all hand heights retain speed and enter before any collision', () => {
+  for (const height of [BOWL.minHoldHeight, BOWL.holdHeight, BOWL.maxHoldHeight]) for (let seed = 1; seed <= 32; seed++) {
     const sim = createSimulation({ random: seeded(seed) });
     const direction = (seed % 8) * Math.PI / 4;
     const x = Math.sin(direction), z = -Math.cos(direction);
-    sim.grab({ position: { x: x * sim.bowl.safeHandRadius, y: sim.bowl.holdHeight, z: z * sim.bowl.safeHandRadius } });
+    sim.grab({ position: { x: x * sim.bowl.safeHandRadius, y: height, z: z * sim.bowl.safeHandRadius } });
     sim.release(launchForPower({ strength: 1, direction }));
     const velocity = sim.getDiagnostics().releaseVelocity;
     assert.ok(Math.hypot(velocity.x, velocity.z) > 1, 'an outward flick must not collapse to a vertical drop');
@@ -351,8 +351,8 @@ test('outward hand positions are constrained before release and invalid inputs r
 });
 
 test('minimum and default hand heights provide a real gravity-powered tumble', () => {
-  assert.equal(BOWL.holdHeight, 4.8);
-  assert.equal(BOWL.minHoldHeight, 4.8);
+  assert.ok(Math.abs(BOWL.holdHeight * 15 / 0.55 - 125) < 1e-10);
+  assert.ok(Math.abs(BOWL.minHoldHeight * 15 / 0.55 - 100) < 1e-10);
   const sim = createSimulation({ random: seeded(5) });
   sim.grab();
   sim.dice.forEach(body => assert.equal(body.position.y, BOWL.holdHeight));
@@ -384,6 +384,34 @@ test('button throws use the same launch and pose as an equivalent hand release',
     assert.equal(button.getDiagnostics().escapedBeforeEntry, false);
     button.dispose(); hand.dispose();
   }
+});
+
+test('physical dimensions include wall and bottom thickness, with shared 10–15 cm hand limits', () => {
+  const mm = units => units * 15 / 0.55;
+  assert.ok(Math.abs(mm(2 * (BOWL.topRadius + BOWL.wallThickness)) - 175) < 1e-10);
+  assert.ok(Math.abs(mm(BOWL.height - BOWL.tableY) - 90) < 1e-10);
+  for (const heightMM of [100, 125, 150]) {
+    const height = heightMM * 0.55 / 15;
+    const button = createSimulation({ random: seeded(37) });
+    const hand = createSimulation({ random: seeded(37) });
+    button.roll({ strength: 0.35, height });
+    hand.grab({ position: { x: 0, y: height, z: 0 } });
+    hand.release(launchForPower({ strength: 0.35 }));
+    button.dice.forEach((body, i) => {
+      assert.ok(Math.abs(mm(body.position.y) - heightMM) < 1e-10);
+      assert.deepEqual(body.position, hand.dice[i].position);
+      assert.deepEqual(body.velocity, hand.dice[i].velocity);
+    });
+    finish(button);
+    assert.deepEqual(button.getDiagnostics().entered, [true, true, true]);
+    assert.equal(button.getDiagnostics().contactBeforeAllEntered, false);
+    button.dispose(); hand.dispose();
+  }
+  const sim = createSimulation();
+  sim.grab();
+  sim.moveHeld({ position: { x: 0, y: 999, z: 0 } });
+  assert.ok(Math.abs(mm(sim.dice[1].position.y) - 150) < 1e-10);
+  sim.dispose();
 });
 
 test('24 seeded gentle drops acquire substantial rotation only after collisions', () => {

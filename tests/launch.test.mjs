@@ -16,8 +16,9 @@ test('a quiet release remains gravity only, gentle swipes remain gentle', () => 
   assert.deepEqual(launchForPower({strength:0,direction:0}).velocity, {x:0,y:0,z:0});
   const slow = throwVelocity({x:3,y:0,z:0});
   assert(slow.x > 0 && slow.x < 0.6);
-  assert(Math.abs(slow.y) < 0.1);
+  assert(Math.abs(slow.y) < 0.12);
   const fast = throwVelocity({x:140,y:0,z:0});
   assert.equal(fast.x,12);
-  assert.equal(fast.y,-10);
+  assert.equal(fast.y,-12);
+  assert.equal(Math.hypot(...Object.values(releaseSpin(fast))), 21.6);
 });

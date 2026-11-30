@@ -1,0 +1,13 @@
+Dice impact recording
+
+Wooden dice on wodden table roll, Wuzzy (2014)
+https://opengameart.org/content/wooden-dice-on-wodden-table-roll
+License: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source: Holzwürfel_auf_Holztisch_2.flac
+Original SHA-256: 89cb8f40136b462612138b8b65cd7e467c6a9895a1d72b70f5eac1e3d24e136c
+Adaptation: the first 35 ms of a wooden die striking a wooden table,
+resampled to 24 kHz mono, normalized and tapered, as unsigned 8-bit PCM.
+Only this single attack is used. Each collision triggers it with separate
+resonance and gain for the bowl, another die, or the covered tabletop.

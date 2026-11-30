@@ -1,12 +1,16 @@
 import * as CANNON from 'cannon-es';
 import { launchForPower } from './launch.js';
+import { DIMENSIONS_MM as MM, toSceneUnits } from './dimensions.js';
 
 // Metres are scaled to the scene. Both renderer and collision geometry use these values.
 export const BOWL = Object.freeze({
-  bottomRadius: 2.3, topRadius: 3.2, height: 2.3, diceSize: 0.55,
-  wallThickness: 0.18, segments: 48, tableY: -0.2,
-  holdHeight: 4.8, minHoldHeight: 4.8,
-  restitution: 0.4, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
+  bottomRadius: 2.3,
+  topRadius: toSceneUnits(MM.bowlOuterDiameter / 2 - MM.wallThickness),
+  height: toSceneUnits(MM.bowlOuterHeight - MM.bottomThickness), diceSize: toSceneUnits(MM.diceSize),
+  wallThickness: toSceneUnits(MM.wallThickness), segments: 48, tableY: -toSceneUnits(MM.bottomThickness),
+  holdHeight: toSceneUnits(MM.holdHeight), minHoldHeight: toSceneUnits(MM.minHoldHeight),
+  maxHoldHeight: toSceneUnits(MM.maxHoldHeight),
+  restitution: 0.55, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
   linearDamping: 0.12, angularDamping: 0.16,
 });
 export const FACE_VALUES = Object.freeze([1, 6, 2, 5, 3, 4]);
@@ -15,7 +19,7 @@ const NORMALS = [
   new CANNON.Vec3(0, 1, 0), new CANNON.Vec3(0, -1, 0),
   new CANNON.Vec3(0, 0, 1), new CANNON.Vec3(0, 0, -1),
 ];
-const FIXED_STEP = 1 / 120;
+export const FIXED_STEP = 1 / 120;
 const MAX_ROLL_SECONDS = 14;
 const STABLE_SECONDS = 0.7;
 
@@ -80,7 +84,8 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
   const safeFloorRadius = settings.bottomRadius - boundingRadius - 0.08;
   settings.safeHandRadius = safeFloorRadius - diceSpacing;
   if (settings.safeHandRadius <= 0) throw new RangeError('The bowl is too small to hold three separated dice');
-  settings.minHoldHeight = Math.max(settings.minHoldHeight, settings.height + boundingRadius + 0.15);
+  settings.minHoldHeight = Math.max(settings.minHoldHeight, settings.height + boundingRadius + 0.05);
+  settings.maxHoldHeight = Math.max(settings.maxHoldHeight, settings.minHoldHeight);
   settings.holdHeight = Math.max(settings.holdHeight, settings.minHoldHeight);
   const bowl = Object.freeze(settings);
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0), allowSleep: true });
@@ -133,7 +138,8 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
   let diagnostics;
   function resetDiagnostics() {
     diagnostics = { entered: [false, false, false], contactsDice: 0, contactsBowl: 0,
-      escapedBeforeEntry: false, contactBeforeAllEntered: false, rotationTotal: [0, 0, 0], rebounds: 0, exitEvents: [],
+      escapedBeforeEntry: false, contactBeforeAllEntered: false, firstBowlContactTime: null,
+      rotationTotal: [0, 0, 0], rebounds: 0, exitEvents: [],
       dieContactsDice: [0, 0, 0], dieContactsBowl: [0, 0, 0], releaseVelocity: { x: 0, y: 0, z: 0 } };
   }
   resetDiagnostics();
@@ -141,7 +147,10 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     if (!running) return;
     if (!diagnostics.entered.every(Boolean)) diagnostics.contactBeforeAllEntered = true;
     if (dice.includes(other)) { diagnostics.contactsDice++; diagnostics.dieContactsDice[index]++; }
-    if (other === bottom || other === walls) { diagnostics.contactsBowl++; diagnostics.dieContactsBowl[index]++; }
+    if (other === bottom || other === walls) {
+      diagnostics.contactsBowl++; diagnostics.dieContactsBowl[index]++;
+      if (diagnostics.firstBowlContactTime === null) diagnostics.firstBowlContactTime = elapsed + FIXED_STEP;
+    }
   }));
 
   function recordEscape(index) {
@@ -176,7 +185,7 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     if (!held) return false;
     heldPosition = {
       x: finiteClamp(position?.x, heldPosition.x, -bowl.safeHandRadius, bowl.safeHandRadius),
-      y: finiteClamp(position?.y, heldPosition.y, bowl.minHoldHeight, Math.max(4.5, bowl.holdHeight)),
+      y: finiteClamp(position?.y, heldPosition.y, bowl.minHoldHeight, bowl.maxHoldHeight),
       z: finiteClamp(position?.z, heldPosition.z, -bowl.safeHandRadius, bowl.safeHandRadius),
     };
     const radius = Math.hypot(heldPosition.x, heldPosition.z);
@@ -271,9 +280,9 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     return true;
   }
 
-  function roll({ strength = 0.3, direction = 0 } = {}) {
+  function roll({ strength = 0.3, direction = 0, height = bowl.holdHeight } = {}) {
     if (running || held) return false;
-    grab();
+    grab({ position: { x: 0, y: height, z: 0 } });
     return release(launchForPower({ strength, direction }));
   }
 

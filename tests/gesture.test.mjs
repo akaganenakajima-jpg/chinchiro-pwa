@@ -29,7 +29,7 @@ test('a held hand uses a fixed projection and cannot move because the camera mov
   camera.zoom=.5; camera.position.x=3; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   const after = project({clientX:260,clientY:270});
   assert.deepEqual(after,before);
-  assert.equal(after.y,4.8);
+  assert.ok(Math.abs(after.y * METRES_PER_UNIT - 0.125) < 1e-10);
   assert.deepEqual(releaseVelocity([{...before,time:0},{...after,time:100}],100),{x:0,y:0,z:0});
 });
 
@@ -51,13 +51,22 @@ test('swipe spin follows the hand and stays zero for a quiet drop',()=>{
 });
 
 import { throwVelocity } from '../src/gesture.js';
-test('ordinary swipes are gentle while deliberate fast flicks can escape',()=>{
+import { METRES_PER_UNIT } from '../src/dimensions.js';
+import { TIME_SCALE } from '../src/timing.js';
+test('ordinary input launches below 0.1 m/s while a deliberate flick requests about 2 m/s',()=>{
+  const metresPerSecond = sceneVelocity => sceneVelocity * METRES_PER_UNIT * TIME_SCALE;
+  // Raw input is projected finger travel per wall second: 3 units/s ≈ 82 mm/s.
   const ordinary=throwVelocity({x:3,y:0,z:0});
-  assert(ordinary.x>0 && ordinary.x<0.6);
-  assert(Math.abs(ordinary.y)<0.1);
+  assert(metresPerSecond(ordinary.x)>0.08 && metresPerSecond(ordinary.x)<0.1);
+  assert(Math.abs(metresPerSecond(ordinary.y))<0.025);
+  // 14 projected units/s ≈ 382 mm/s reaches the shared maximum launch.
+  // These are requested velocities; the bowl-entry gate may limit horizontal speed.
+  const threshold=throwVelocity({x:14,y:0,z:0});
   const fast=throwVelocity({x:24,y:0,z:-18});
-  assert(Math.abs(Math.hypot(fast.x,fast.z)-12)<1e-10);
+  const horizontal = metresPerSecond(Math.hypot(fast.x,fast.z));
+  assert(horizontal>1.95 && horizontal<2.0);
+  assert(Math.abs(metresPerSecond(threshold.x)-horizontal)<1e-10);
   assert(Math.abs(fast.x/fast.z+4/3)<1e-10);
-  assert.equal(fast.y,-10);
+  assert(Math.abs(metresPerSecond(fast.y)+horizontal)<1e-10);
   assert.deepEqual(throwVelocity({x:0,y:0,z:0}),{x:0,y:0,z:0});
 });

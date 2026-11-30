@@ -5,8 +5,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOWL, createSimulation } from '../src/physics.js';
 import { releaseVelocity, throwVelocity, releaseSpin } from '../src/gesture.js';
-import { TIME_SCALE } from '../src/timing.js';
+import { TIME_SCALE, simulationToDisplayTime } from '../src/timing.js';
 import { launchForPower } from '../src/launch.js';
+import { DIMENSIONS_MM, MM_PER_UNIT, METRES_PER_UNIT, toSceneUnits } from '../src/dimensions.js';
 
 // This harness samples real trajectories. It never modifies bodies after release.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,6 +29,8 @@ const scenarioCounts = Object.fromEntries((args.counts || '').split(',').filter(
 const seedBase = positiveInteger('seed', 10000);
 const progressEvery = positiveInteger('progress', 100);
 const scenarios = (args.scenarios || 'safe,aggressive').split(',');
+const heights = (args.heights || '125').split(',').map(Number);
+assert.ok(heights.length && new Set(heights).size === heights.length && heights.every(height => [100, 125, 150].includes(height)), 'heights must be unique selections of100,125,150 millimetres');
 const scenariosAvailable = {
   quiet: { speed: [0, 0], description: 'Release without a swipe; finger position uniformly sampled in scene-plane square +/-2.5.' },
   safe: { speed: [0, 3], description: 'Slow movement: raw finger-plane speed uniform 0–3 scene units/s.' },
@@ -75,14 +78,19 @@ function summarize(trials) {
   const directions = Array.from({ length: 8 }, () => ({ count: 0, shonben: 0 }));
   const speedBins = [{ range: [0, 3], count: 0, shonben: 0 }, { range: [12, 14], count: 0, shonben: 0 }, { range: [14, 17], count: 0, shonben: 0 }, { range: [17, 21], count: 0, shonben: 0 }];
   const rotations = trials.flatMap(t => t.rotationTurns);
+  const postContactPaths = trials.flatMap(t => t.postContactPathMm);
+  const floorPaths = trials.flatMap(t => t.floorPathMm);
   const horizontalRetained = trials.filter(t => Math.hypot(t.input.velocity.x, t.input.velocity.z) > 1e-9)
     .map(t => Math.hypot(t.input.releaseApplied.x, t.input.releaseApplied.z) / Math.hypot(t.input.velocity.x, t.input.velocity.z));
   for (const t of trials) {
     kinds[t.kind]++;
     if (t.kind === 'valid') t.values.forEach(value => faces[value - 1]++);
-    const normalizedDirection = (t.input.direction % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-    const bin = directions[Math.min(7, Math.floor(normalizedDirection / (Math.PI / 4)))];
-    bin.count++; if (t.kind === 'shonben') bin.shonben++;
+    if (Math.hypot(t.input.velocity.x, t.input.velocity.z) > 1e-9) {
+      const uiDirection = Math.atan2(t.input.velocity.x, -t.input.velocity.z);
+      const normalizedDirection = (uiDirection % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      const bin = directions[Math.min(7, Math.floor(normalizedDirection / (Math.PI / 4)))];
+      bin.count++; if (t.kind === 'shonben') bin.shonben++;
+    }
     const speedBin = speedBins.find(b => t.input.rawSpeed >= b.range[0] && t.input.rawSpeed < b.range[1]);
     if (speedBin) { speedBin.count++; if (t.kind === 'shonben') speedBin.shonben++; }
   }
@@ -101,6 +109,9 @@ function summarize(trials) {
     shonbenWithBowlContacts: trials.filter(t => t.kind === 'shonben' && t.contactsBowl > 0).length,
     seconds: { mean: average(trials.map(t => t.elapsed)), median: quantile(trials.map(t => t.elapsed), 0.5), p95: quantile(trials.map(t => t.elapsed), 0.95) },
     estimatedRealSecondsAtTimeScale: { timeScale: TIME_SCALE, mean: average(trials.map(t => t.elapsed / TIME_SCALE)), p95: quantile(trials.map(t => t.elapsed / TIME_SCALE), 0.95) },
+    displaySeconds: { mean: average(trials.map(t => t.displaySeconds)), median: quantile(trials.map(t => t.displaySeconds), 0.5), p95: quantile(trials.map(t => t.displaySeconds), 0.95) },
+    displayUntilStabilityWindowSeconds: { mean: average(trials.map(t => t.displayUntilStabilityWindowSeconds)), p95: quantile(trials.map(t => t.displayUntilStabilityWindowSeconds), 0.95) },
+    pathsMm: { postContactMeanPerDie: average(postContactPaths), postContactMedianPerDie: quantile(postContactPaths, 0.5), floorMeanPerDie: average(floorPaths), floorMedianPerDie: quantile(floorPaths, 0.5), floorP10PerDie: quantile(floorPaths, 0.1) },
     turns: { mean: average(rotations), median: quantile(rotations, 0.5), belowHalf: rotations.filter(n => n < 0.5).length, diceCount: rotations.length },
     contactsDiceMean: average(trials.map(t => t.contactsDice)),
     contactsBowlMean: average(trials.map(t => t.contactsBowl)),
@@ -108,6 +119,7 @@ function summarize(trials) {
     horizontalLaunchRetained: { mean: average(horizontalRetained), min: horizontalRetained.length ? Math.min(...horizontalRetained) : null, zeroCount: horizontalRetained.filter(value => value < 1e-9).length, sampleCount: horizontalRetained.length },
     faceCountsOnValid: faces,
     directionBins: directions,
+    directionBinsConvention: 'Requested horizontal launch atan2(vx,-vz), normalized to[0,2pi), eight45-degree bins; no directional bin for zero horizontal launch.',
     rawSpeedBins: speedBins,
   };
 }
@@ -126,12 +138,14 @@ if (args['self-test'] === 'true') {
   console.log('Monte Carlo statistical utility checks passed');
   process.exit(0);
 }
-const hashes = Object.fromEntries(await Promise.all(['src/physics.js', 'src/gesture.js', 'src/launch.js', 'src/timing.js'].map(async path => [path, await sourceHash(path)])));
+const hashes = Object.fromEntries(await Promise.all(['src/physics.js', 'src/gesture.js', 'src/launch.js', 'src/timing.js', 'src/dimensions.js'].map(async path => [path, await sourceHash(path)])));
 const report = {
   status: 'running', createdAt: new Date().toISOString(), node: process.version,
   sourceSha256: hashes, commandArguments: args,
+  dimensionsMm: DIMENSIONS_MM, mmPerUnit: MM_PER_UNIT, timeScale: TIME_SCALE,
+  actualGravityMps2: 9.81 * METRES_PER_UNIT * TIME_SCALE ** 2,
   method: {
-    engine: 'cannon-es, actual application createSimulation and gesture mappings; fixed step 1/120 s',
+    engine: 'cannon-es, actual application createSimulation and gesture mappings; fixed step1/120 simulation second. Physical time equals simulation time/TIME_SCALE; length is MM_PER_UNIT millimetres per scene unit.',
     input: 'Independent seeded RNG for input and initial orientation. Direction uniform [0,2π). Last100ms is a constant-speed swipe with6 samples20ms apart. Finger endpoints stay within scene-plane square x/z +/-2.5: midpoint uniform in rectangle eroded by half swipe distance on each axis. Physical hand clamps to bowl-safe disk, but releaseVelocity uses unclamped finger samples, exactly as actual UI. Quiet uses full finger square; stress midpoint lies on its eroded rectangle edge. Same seed/input quantiles for every candidate.',
     scenarios: Object.fromEntries(scenarios.map(s => [s, scenariosAvailable[s]])),
     confidence: 'Wilson score 95% interval per throw (at least one escaped die). Zero observed is not proof of impossibility. Face counts are descriptive only; spill-rate tuning does not establish face fairness.',
@@ -142,13 +156,16 @@ const report = {
 
 for (const candidate of candidates) {
   assert.ok(typeof candidate.name === 'string' && candidate.config && typeof candidate.config === 'object');
+  for (const heightMm of heights) {
+  const heightSeedBase = seedBase + [100, 125, 150].indexOf(heightMm) * 100000;
+  const releaseHeight = toSceneUnits(heightMm);
   for (const scenario of scenarios) {
     const distribution = scenariosAvailable[scenario];
     const scenarioCount = scenarioCounts[scenario] ?? count;
     const trials = [], batches = [];
     let bowl;
     for (let i = 0; i < scenarioCount; i++) {
-      const seed = seedBase + i;
+      const seed = heightSeedBase + i;
       const inputRandom = seeded(mixedSeed(seed, 0xa341316c));
       const random = seeded(mixedSeed(seed, 0xc8013ea4));
       const sim = createSimulation({ random, config: candidate.config });
@@ -165,7 +182,7 @@ for (const candidate of candidates) {
       const halfX = Math.cos(direction) * halfPath, halfZ = Math.sin(direction) * halfPath;
       assert.ok(Math.abs(halfX) <= 2.5 && Math.abs(halfZ) <= 2.5, 'requested swipe exceeds finger plane square');
       const midpoint = { x: midpointXFraction * (2.5 - Math.abs(halfX)), z: midpointZFraction * (2.5 - Math.abs(halfZ)) };
-      const position = { x: midpoint.x + halfX, y: bowl.holdHeight, z: midpoint.z + halfZ };
+      const position = { x: midpoint.x + halfX, y: releaseHeight, z: midpoint.z + halfZ };
       const samples = Array.from({ length: 6 }, (_, sample) => ({ time: 900 + sample * 20, x: midpoint.x + halfX * (sample / 2.5 - 1), z: midpoint.z + halfZ * (sample / 2.5 - 1) }));
       const raw = releaseVelocity(samples, 1000);
       assert.ok(samples.every(sample => Math.abs(sample.x) <= 2.5 + 1e-12 && Math.abs(sample.z) <= 2.5 + 1e-12), 'finger samples must stay in the modeled plane area');
@@ -179,13 +196,30 @@ for (const candidate of candidates) {
         assert.ok(sim.grab({ position }));
         heldPosition = { ...sim.dice[1].position };
         assert.ok(Math.hypot(heldPosition.x, heldPosition.z) <= bowl.safeHandRadius + 1e-9, 'actual held hand must be clamped to safe area');
+        assert.ok(Math.abs(heldPosition.y - releaseHeight) < 1e-9, 'actual hand height must equal selected physical height');
         assert.ok(sim.release({ velocity, angularVelocity }));
       } else {
-        assert.ok(sim.roll({ strength: distribution.buttonStrength, direction }));
+        assert.ok(sim.roll({ strength: distribution.buttonStrength, direction, height: releaseHeight }));
       }
       const releaseApplied = { ...sim.dice[1].velocity };
+      const hasContact = [false, false, false], postContactPath = [0, 0, 0], floorPath = [0, 0, 0];
+      const previousPositions = sim.dice.map(body => ({ ...body.position }));
+      const nearFloor = p => p.y <= bowl.diceSize * 1.5 && Math.hypot(p.x, p.z) <= bowl.topRadius;
+      sim.dice.forEach((body, die) => body.addEventListener('collide', () => { hasContact[die] = true; }));
       let steps = 0;
-      while (!sim.getResult() && steps < 2400) { sim.step(1 / 120); steps++; }
+      while (!sim.getResult() && steps < 2400) {
+        sim.step(1 / 120);
+        sim.dice.forEach((body, die) => {
+          const previous = previousPositions[die], position = body.position;
+          const distance = Math.hypot(position.x - previous.x, position.z - previous.z);
+          if (hasContact[die]) {
+            postContactPath[die] += distance;
+            if (nearFloor(previous) && nearFloor(position)) floorPath[die] += distance;
+          }
+          previous.x = position.x; previous.y = position.y; previous.z = position.z;
+        });
+        steps++;
+      }
       assert.ok(sim.getResult(), `${candidate.name}/${scenario}/${seed} did not terminate`);
       const result = sim.getResult(), d = sim.getDiagnostics();
       const exitEvents = d.exitEvents || [];
@@ -198,6 +232,12 @@ for (const candidate of candidates) {
         escapedWithoutContact: exitEvents.some(event => event.dieContactsDice + event.dieContactsBowl === 0),
         contactsDice: d.contactsDice, contactsBowl: d.contactsBowl, rebounds: d.rebounds,
         elapsed: d.elapsed, rotationTurns: d.rotationTotal.map(r => r / (2 * Math.PI)),
+        firstBowlContactTime: d.firstBowlContactTime,
+        displaySeconds: simulationToDisplayTime(d.elapsed, d.firstBowlContactTime),
+        stableSeconds: d.stableSeconds,
+        displayUntilStabilityWindowSeconds: simulationToDisplayTime(Math.max(0, d.elapsed - d.stableSeconds), d.firstBowlContactTime),
+        postContactPathMm: postContactPath.map(path => path * MM_PER_UNIT),
+        floorPathMm: floorPath.map(path => path * MM_PER_UNIT),
         ...(result.kind !== 'valid' ? { finalPoses: sim.dice.map(body => ({ position: { ...body.position }, quaternion: { ...body.quaternion } })) } : {}),
         ...(exitEvents.length ? { exitEvents } : {}),
       });
@@ -205,17 +245,18 @@ for (const candidate of candidates) {
       if ((i + 1) % progressEvery === 0 || i + 1 === scenarioCount) {
         const summary = summarize(trials);
         batches.push({ through: i + 1, shonben: summary.kinds.shonben, rate: summary.shonbenRate, wilson95: summary.shonbenWilson95, cocked: summary.kinds.cocked });
-        console.log(JSON.stringify({ candidate: candidate.name, scenario, done: i + 1, total: scenarioCount, shonben: summary.kinds.shonben, cocked: summary.kinds.cocked, entryViolations: summary.escapedBeforeEntry, meanSeconds: summary.seconds.mean, wallSeconds: (Date.now() - started) / 1000 }));
-        report.inProgress = { candidate: candidate.name, config: candidate.config, bowl, scenario, seedRange: [seedBase, seed], summary, batches, trials };
+        console.log(JSON.stringify({ candidate: candidate.name, heightMm, scenario, done: i + 1, total: scenarioCount, shonben: summary.kinds.shonben, cocked: summary.kinds.cocked, entryViolations: summary.escapedBeforeEntry, meanSeconds: summary.seconds.mean, wallSeconds: (Date.now() - started) / 1000 }));
+        report.inProgress = { candidate: candidate.name, config: candidate.config, bowl, heightMm, scenario, seedRange: [heightSeedBase, seed], summary, batches, trials };
         await mkdir(dirname(output), { recursive: true });
         await writeFile(output, JSON.stringify(report, null, 2) + '\n');
       }
     }
-    report.results.push({ candidate: candidate.name, config: candidate.config, bowl, scenario, seedRange: [seedBase, seedBase + scenarioCount - 1], summary: summarize(trials), batches, trials });
+    report.results.push({ candidate: candidate.name, config: candidate.config, bowl, heightMm, scenario, seedRange: [heightSeedBase, heightSeedBase + scenarioCount - 1], summary: summarize(trials), batches, trials });
     delete report.inProgress;
     await mkdir(dirname(output), { recursive: true });
     report.wallSeconds = (Date.now() - started) / 1000;
     await writeFile(output, JSON.stringify(report, null, 2) + '\n');
+  }
   }
 }
 for (const [path, hash] of Object.entries(hashes)) {
@@ -228,12 +269,12 @@ const lines = [
   '# Physical dice Monte Carlo results', '',
   `Created: ${report.createdAt}`, `Physics SHA-256: ${hashes['src/physics.js']}`, `Gesture SHA-256: ${hashes['src/gesture.js']}`, '',
   report.method.input, '', report.method.confidence, '',
-  '| Candidate | Scenario | Throws | Shonben | Wilson 95% | Cocked | Mean settle s | Mean turns/die | Entry violations |',
-  '|---|---|---:|---:|---|---:|---:|---:|---:|',
+  '| Candidate | Height mm | Scenario | Throws | Shonben | Wilson 95% | Cocked | Mean simulation s | Mean physical real s | Display s | Floor path mm/die | Mean turns/die | Entry violations |',
+  '|---|---:|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|',
 ];
 for (const r of report.results) {
   const s = r.summary;
-  lines.push(`| ${r.candidate} | ${r.scenario} | ${s.count} | ${s.kinds.shonben} (${percent(s.shonbenRate)}) | ${s.shonbenWilson95.map(percent).join('–')} | ${s.kinds.cocked} (${percent(s.cockedRate)}) | ${s.seconds.mean.toFixed(2)} | ${s.turns.mean.toFixed(2)} | ${s.escapedBeforeEntry} |`);
+  lines.push(`| ${r.candidate} | ${r.heightMm} | ${r.scenario} | ${s.count} | ${s.kinds.shonben} (${percent(s.shonbenRate)}) | ${s.shonbenWilson95.map(percent).join('–')} | ${s.kinds.cocked} (${percent(s.cockedRate)}) | ${s.seconds.mean.toFixed(2)} | ${s.estimatedRealSecondsAtTimeScale.mean.toFixed(2)} | ${s.displaySeconds.mean.toFixed(2)} | ${s.pathsMm.floorMeanPerDie.toFixed(1)} | ${s.turns.mean.toFixed(2)} | ${s.escapedBeforeEntry} |`);
 }
 await writeFile(output.replace(/\.json$/, '.md'), lines.join('\n') + '\n');
 console.log(`Report: ${output}`);
