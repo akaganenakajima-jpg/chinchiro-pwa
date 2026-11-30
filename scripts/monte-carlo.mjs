@@ -147,7 +147,7 @@ if (args['self-test'] === 'true') {
   console.log('Monte Carlo statistical utility checks passed');
   process.exit(0);
 }
-const hashes = Object.fromEntries(await Promise.all(['src/physics.js', 'src/gesture.js', 'src/launch.js', 'src/timing.js', 'src/dimensions.js'].map(async path => [path, await sourceHash(path)])));
+const hashes = Object.fromEntries(await Promise.all(['src/physics.js', 'src/gesture.js', 'src/launch.js', 'src/timing.js', 'src/dimensions.js', 'src/flight-clock.js'].map(async path => [path, await sourceHash(path)])));
 const normalizedHashes = Object.fromEntries(await Promise.all(Object.keys(hashes).map(async path => [path,
   createHash('sha256').update((await readFile(resolve(root, path), 'utf8')).replace(/\r\n/g, '\n')).digest('hex'),
 ])));
@@ -257,9 +257,10 @@ for (const candidate of candidates) {
         initialSpinRadiansPerSimulationSecond, openingSpinDeltaRadiansPerSimulationSecond,
         preFirstBowlContactTurns: preFirstBowlContactRotation.map(rotation => rotation / (2 * Math.PI)),
         firstBowlContactTime: d.firstBowlContactTime,
-        displaySeconds: simulationToDisplayTime(d.elapsed, d.firstBowlContactTime),
+        flightRate: d.flightRate,
+        displaySeconds: simulationToDisplayTime(d.elapsed, d.firstBowlContactTime, d.flightRate),
         stableSeconds: d.stableSeconds,
-        displayUntilStabilityWindowSeconds: simulationToDisplayTime(Math.max(0, d.elapsed - d.stableSeconds), d.firstBowlContactTime),
+        displayUntilStabilityWindowSeconds: simulationToDisplayTime(Math.max(0, d.elapsed - d.stableSeconds), d.firstBowlContactTime, d.flightRate),
         postContactPathMm: postContactPath.map(path => path * MM_PER_UNIT),
         floorPathMm: floorPath.map(path => path * MM_PER_UNIT),
         ...(result.kind !== 'valid' ? { finalPoses: sim.dice.map(body => ({ position: { ...body.position }, quaternion: { ...body.quaternion } })) } : {}),

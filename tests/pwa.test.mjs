@@ -34,7 +34,7 @@ test('an initially uncontrolled visit reloads on the next version even if it sta
   for (const name of ['pwa.js','preview/pwa.js']){
     let listener, reloads=0;
     const serviceWorker={controller:null,addEventListener:(_,fn)=>{listener=fn;},register:()=>new Promise(()=>{})};
-    vm.runInNewContext(fs.readFileSync(name,'utf8'),{navigator:{serviceWorker},location:{reload:()=>reloads++}});
+    vm.runInNewContext(fs.readFileSync(name,'utf8'),{document:{addEventListener(){}},navigator:{serviceWorker},location:{reload:()=>reloads++}});
     serviceWorker.controller={};listener();assert.equal(reloads,0);
     serviceWorker.controller={};listener();assert.equal(reloads,1);
     listener();assert.equal(reloads,1);

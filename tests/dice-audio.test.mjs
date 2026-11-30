@@ -53,14 +53,22 @@ test('observer records real impacts without changing the physical outcome', () =
       assert.ok(events.length >= 3, 'actual bowl contacts create sounds');
       assert.ok(events.every(event => event.time >= 0 && Number.isFinite(event.speed)));
       assert.ok(events.some(event => event.material === 'ceramic'));
-      const firstContact = simulation.getDiagnostics().firstBowlContactTime;
-      assert.ok(Math.abs(events.find(event => event.material === 'ceramic').time - simulationToDisplayTime(firstContact, firstContact)) < 1e-9,
+      const {firstBowlContactTime:firstContact,flightRate} = simulation.getDiagnostics();
+      assert.ok(flightRate > 0 && flightRate < TIME_SCALE);
+      assert.ok(Math.abs(events.find(event => event.material === 'ceramic').time - simulationToDisplayTime(firstContact, firstContact,flightRate)) < 1e-9,
         'first audible contact matches the visual contact time');
     }
     observer?.dispose(); simulation.dispose();
     return snapshot;
   };
   assert.deepEqual(run(true), run(false));
+});
+
+test('a long paced throw keeps late impacts in the saved audio', () => {
+  const rate = 12000;
+  const samples = mixImpactEvents([{time:11.7, material:'ceramic', speed:1, variant:1}], {sampleRate:rate,duration:12.0});
+  assert.equal(samples.length,12*rate);
+  assert.ok(samples.subarray(Math.floor(11.7*rate)).some(n=>Math.abs(n)>0.001));
 });
 
 test('material impacts differ, scale with speed, and are deterministic', () => {

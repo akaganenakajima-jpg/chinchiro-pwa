@@ -1,3 +1,4 @@
+if (JSON.parse((await import('node:fs')).readFileSync(new URL('../package.json',import.meta.url))).version !== '4.3.0') throw new Error('Historical v4.3.0 suite: run at revision a8a9940.');
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { BOWL, createSimulation, FIXED_STEP } from '../src/physics.js';

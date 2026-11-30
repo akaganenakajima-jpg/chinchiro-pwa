@@ -97,6 +97,26 @@ test('touch and button launches use the same chosen physical height', async () =
   }
 });
 
+test('the game locks page magnification while leaving single-finger controls available', async () => {
+  const html = await readFile(new URL('dice.html',root),'utf8');
+  const css = await readFile(new URL('dice.css',root),'utf8');
+  const viewport = html.match(/name="viewport" content="([^"]+)"/)[1];
+  for (const flag of ['initial-scale=1','minimum-scale=1','maximum-scale=1','viewport-fit=cover']) {
+    assert.ok(viewport.includes(flag),flag);
+  }
+  assert.match(css,/html\s*,\s*body\s*\{[^}]*touch-action:\s*pan-x\s+pan-y/);
+  const docHandlers={};
+  runInNewContext(await readFile(new URL('pwa.js',root),'utf8'),{
+    document:{addEventListener:(name,callback)=>{docHandlers[name]=callback;}},navigator:{}
+  });
+  for (const type of ['gesturestart','gesturechange','dblclick','touchmove']) {
+    let cancelled=false;
+    docHandlers[type]({touches:[{},{}],cancelable:true,preventDefault(){cancelled=true;}});
+    assert.ok(cancelled,type);
+  }
+  docHandlers.touchmove({touches:[{}],cancelable:true,preventDefault(){assert.fail('single-finger scrolling or range control was cancelled');}});
+});
+
 test('result camera animates after physics stops and resumes after hidden/page cache', async () => {
   const ui = await loadUi(150);
   ui.context.actions.finish({ kind: 'valid', values: [1, 1, 2], label: '2の目', roleIndex: 7 });

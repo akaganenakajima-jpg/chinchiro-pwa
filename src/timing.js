@@ -1,23 +1,31 @@
 import { METRES_PER_UNIT } from './dimensions.js';
 import { FIXED_STEP } from './physics.js';
 
-// Scene gravity is 9.81 units/s². Convert its time to real seconds so that
-// acceleration in metres is 9.81 m/s²; collisions and spin use the same clock.
+// SI conversion for physical speeds and impact strength, independent of playback.
 export const TIME_SCALE = Math.sqrt(1 / METRES_PER_UNIT);
-export const POST_IMPACT_TIME_SCALE = 2.2;
-const REBOUND = 0.25;
-const TRANSITION = 0.65;
+export const POST_IMPACT_TIME_SCALE = 1.45;
+const REBOUND_RATE = 3.2;
+const ROLL_RATE = 1.15;
 
-// Keep the first 41 ms after impact on the free-fall clock. Ease into the
-// slower roll, preserving the instantaneous change of velocity at impact.
-// Integrating smoothstep makes renderer, event audio and replay share one clock.
-export function simulationToDisplayTime(simulationSeconds, firstBowlContactTime = null) {
-  if (firstBowlContactTime === null || simulationSeconds <= firstBowlContactTime) return simulationSeconds / TIME_SCALE;
-  const afterRebound = simulationSeconds - firstBowlContactTime - REBOUND;
-  if (afterRebound <= 0) return simulationSeconds / TIME_SCALE;
-  const u = Math.min(1, afterRebound / TRANSITION);
-  const integratedEase = TRANSITION * u ** 3 * (1 - 0.5 * u) + Math.max(0, afterRebound - TRANSITION);
-  return simulationSeconds / TIME_SCALE + integratedEase * (1 / POST_IMPACT_TIME_SCALE - 1 / TIME_SCALE);
+// Integral of a smooth transition in seconds-per-step. Before start it is
+// zero; after the interval it increases linearly with simulation time.
+function accumulatedTransition(time, start, duration) {
+  const after = Math.max(0, time - start);
+  const u = Math.min(1, after / duration);
+  return duration * u ** 3 * (1 - 0.5 * u) + Math.max(0, after - duration);
+}
+
+// Use the launch-specific clock from the first frame. The initial rebound can
+// pick up speed after a deliberately paced fall. Linger on the tumble, then
+// let the smaller final rotations come to rest without stretching the tail.
+export function simulationToDisplayTime(simulationSeconds, firstBowlContactTime = null, flightRate = TIME_SCALE) {
+  const rate = flightRate ?? TIME_SCALE;
+  if (firstBowlContactTime === null || simulationSeconds <= firstBowlContactTime) return simulationSeconds / rate;
+  const post = simulationSeconds - firstBowlContactTime;
+  return simulationSeconds / rate
+    + accumulatedTransition(post, 0, 0.1) * (1 / REBOUND_RATE - 1 / rate)
+    + accumulatedTransition(post, 0.22, 0.4) * (1 / ROLL_RATE - 1 / REBOUND_RATE)
+    + accumulatedTransition(post, 1.45, 0.6) * (1 / POST_IMPACT_TIME_SCALE - 1 / ROLL_RATE);
 }
 
 const clocks = new WeakMap();
@@ -33,10 +41,11 @@ export function advanceSimulation(simulation, wallSeconds) {
   state.budget += Math.min(wallSeconds, 0.1);
   while (true) {
     const before = simulation.getDiagnostics?.();
+    const rate = before?.flightRate ?? TIME_SCALE;
     const wallStep = before?.firstBowlContactTime != null
-      ? simulationToDisplayTime(before.elapsed + FIXED_STEP, before.firstBowlContactTime)
-        - simulationToDisplayTime(before.elapsed, before.firstBowlContactTime)
-      : FIXED_STEP / TIME_SCALE;
+      ? simulationToDisplayTime(before.elapsed + FIXED_STEP, before.firstBowlContactTime, rate)
+        - simulationToDisplayTime(before.elapsed, before.firstBowlContactTime, rate)
+      : FIXED_STEP / rate;
     if (state.budget + 1e-12 < wallStep) break;
     simulation.step(FIXED_STEP);
     state.budget = Math.max(0, state.budget - wallStep);

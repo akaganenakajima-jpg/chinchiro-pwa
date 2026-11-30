@@ -39,6 +39,13 @@ test('a sub-unit remainder may be shared between entire roles to preserve equali
   assert.deepEqual(Array.from(app.calculate(205,10,[1,1,5,5,5])),[11,11,61,61,61]);
 });
 
+test('indivisible yen below one unit are shared among the lowest tied payments',()=>{
+  const app=load();
+  assert.deepEqual(Array.from(app.calculate(998,1000,[0,5,5,5])),[0,333,333,332]);
+  assert.deepEqual(Array.from(app.calculate(19999,1000,[5,5,5])),[7000,6500,6499]);
+  assert.deepEqual(Array.from(app.calculate(8,10,[5,5,5])),[3,3,2]);
+});
+
 test('20-person remainder searches prune unaffordable later roles without changing payments', t => {
   const cases=[
     {total:3997,counts:[2,2,2,2,2,2,2,3,3],expected:[58,58,58,58,58,58,59,59,59,59,59,59,59,59,59,59,59,1000,1000,1000]},
@@ -108,6 +115,43 @@ test('all-free and divisible equal roles retain their existing semantics', () =>
     const a=app.calculate(20000,unit,[role,role,role,role]);
     if(role===0)assert.equal(a,null);
     else assert.deepEqual(Array.from(a),[5000,5000,5000,5000]);
+  }
+});
+
+test('the adjustment rotates the existing shares only within the selected tied role', () => {
+  for (const file of ['index.html','preview/index.html']) {
+    const app=load(file);
+    const initial=Array.from(app.calculate(20000,10,[0,5,5,5]));
+    assert.deepEqual(initial,[0,6670,6670,6660]);
+    assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(finerOption(calc()))',app.ctx)),{unit:1,gap:1});
+    const cycle=[initial];
+    for (let i=0;i<3;i++) {
+      cycle.push(Array.from(vm.runInContext('rotateShare(5);calc()',app.ctx)));
+    }
+    assert.deepEqual(cycle[0],cycle[3]);
+    for(let j=1;j<=3;j++)assert.equal(cycle.slice(0,3).reduce((sum,a)=>sum+a[j],0),20000);
+    for(const a of cycle)assert.equal(a[0],0);
+    assert.ok(vm.runInContext('settlementNotice',app.ctx).includes('10円'));
+    const saved=JSON.parse(vm.runInContext('rotateShare(5);JSON.stringify(state)',app.ctx));
+    assert.deepEqual(Array.from(vm.runInContext('calc()',load(file,saved).ctx)),cycle[1]);
+  }
+});
+
+test('finer unit advice selects the coarsest tied best result without changing the current unit', () => {
+  const app=load();
+  for(const [total,unit,roles,expected] of [
+    [21000,1000,[5,5,5,5],{unit:10,gap:0}],
+    [21000,1000,[0,5,5,5],null],
+    [1001,1,[5,5],null],
+    [0,1000,[0,0],null],
+    [20000,1000,[1,5,10,10],null],
+    [1,1000,[5,5,5],null],
+    [20000,500,[0,5,5,5],{unit:1,gap:1}],
+  ]){
+    app.calculate(total,unit,roles);
+    const choice=vm.runInContext('JSON.stringify(finerOption(calc()))',app.ctx);
+    assert.deepEqual(JSON.parse(choice),expected,`${total}/${unit}`);
+    assert.equal(vm.runInContext('state.unit',app.ctx),unit);
   }
 });
 

@@ -29,6 +29,43 @@ function controlledPoseSimulation() {
   return sim;
 }
 
+test('loaded flat dice keep spinning freely at speed and grip progressively near rest', () => {
+  function spinLoss(omega) {
+    const sim = createSimulation();
+    const die = sim.dice[1];
+    die.position.set(0, sim.bowl.diceSize / 2 - 0.0001, 0);
+    die.quaternion.set(0, 0, 0, 1);
+    die.angularVelocity.set(0, omega, 0);
+    die.wakeUp();
+    sim.world.step(1 / 120);
+    const loss = Math.abs(omega) - Math.abs(die.angularVelocity.y);
+    assert.equal(Math.sign(die.angularVelocity.y), Math.sign(omega));
+    assert.ok(loss > 0);
+    sim.dispose();
+    return loss;
+  }
+  for (const sign of [-1, 1]) assert.ok(spinLoss(sign) > spinLoss(sign * 8) * 1.2);
+});
+
+test('the bowl loses more normal energy in fast impacts while ordinary drops stay lively', () => {
+  function floorRestitutionAt(speed) {
+    const sim = createSimulation();
+    const die = sim.dice[1];
+    die.position.set(0, sim.bowl.diceSize / 2 - 0.0001, 0);
+    die.velocity.set(0, -speed, 0);
+    die.wakeUp();
+    sim.world.step(1 / 120);
+    const contact = sim.world.contacts.find(c => (c.bi === die && c.bj.material.name === 'ceramic')
+      || (c.bj === die && c.bi.material.name === 'ceramic'));
+    assert.ok(contact);
+    sim.dispose();
+    return contact.restitution;
+  }
+  const [ordinary, brisk, fast] = [9, 12, 16].map(floorRestitutionAt);
+  assert.equal(ordinary, BOWL.floorRestitution);
+  assert.ok(ordinary > brisk && brisk > fast && fast > 0);
+});
+
 test('sub-millimetre contact jitter settles based on a stable pose window', () => {
   const sim = controlledPoseSimulation();
   for (let i = 0; i < 180 && !sim.getResult(); i++) {
@@ -480,7 +517,7 @@ test('hand-opening spin fades smoothly to zero and leaves strong trajectories un
   }
 });
 
-test('a stationary release visibly turns about half a rotation before reaching the bowl', () => {
+test('a stationary release makes at least three quarters of a turn in the air at 15 cm', () => {
   for (const seed of [17, 31, 85, 127]) {
     const sim = createSimulation({ random: seeded(seed) });
     sim.grab();
@@ -494,12 +531,41 @@ test('a stationary release visibly turns about half a rotation before reaching t
     assert.notEqual(sim.getDiagnostics().firstBowlContactTime, null);
     for (const radians of rotation) {
       const turns = radians / (2 * Math.PI);
-      assert.ok(turns >= 0.45 && turns <= 0.65, `visible airborne rotation ${turns}`);
+      assert.ok(turns >= 0.75 && turns <= 1.15, `visible airborne rotation ${turns}`);
     }
     assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
     assert.equal(sim.getDiagnostics().contactBeforeAllEntered, false);
     sim.dispose();
   }
+});
+
+test('a default throw rebounds more than one and a third die heights on first landing', () => {
+  const rises = [];
+  for (let seed = 16401; seed <= 16412; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    sim.roll({ strength: 0.35 });
+    const heights = sim.dice.map(body => [body.position.y]);
+    const first = [null, null, null];
+    for (let frame = 1; frame < 400; frame++) {
+      sim.step(1 / 120);
+      const d = sim.getDiagnostics();
+      sim.dice.forEach((body, i) => {
+        heights[i].push(body.position.y);
+        if (first[i] === null && d.dieContactsBowl[i]) first[i] = frame;
+      });
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = heights[i];
+      let valley = first[i] - 1;
+      while (valley + 1 < y.length && y[valley + 1] <= y[valley]) valley++;
+      let peak = valley;
+      while (peak + 1 < y.length && y[peak + 1] > y[peak]) peak++;
+      rises.push((y[peak] - y[valley]) / sim.bowl.diceSize);
+    }
+    sim.dispose();
+  }
+  rises.sort((a,b) => a-b);
+  assert.ok(rises[17] > 4 / 3, `median first rebound ${rises[17]} die widths`);
 });
 
 test('24 seeded gentle drops acquire substantial total rotation', () => {

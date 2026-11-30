@@ -1,5 +1,5 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSimulation } from '../src/physics.js';
 import { observeCollisions, mixImpactEvents, encodeWav } from '../src/dice-audio.js';
@@ -7,7 +7,8 @@ import { MM_PER_UNIT } from '../src/dimensions.js';
 import { TIME_SCALE, POST_IMPACT_TIME_SCALE } from '../src/timing.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const output = process.argv[2] ? resolve(process.argv[2]) : resolve(root, '../../outputs/v4.3.0/audio-v4.3-15cm-throw.wav');
+const { version } = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+const output = process.argv[2] ? resolve(process.argv[2]) : resolve(root, `../../outputs/v${version}/audio-v${version}-15cm-throw.wav`);
 let seed = 20261130;
 const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
 const simulation = createSimulation({ random });
@@ -29,9 +30,9 @@ for (const material of ['ceramic', 'dice']) {
   const isolated = mixImpactEvents([1, 2, 3].map((variant, index) => ({
     time: 0.15 + index * 0.45, material, speed: 1, variant,
   })), { sampleRate, duration: 1.4 });
-  await writeFile(resolve(dirname(output), `audio-v4.3-${material}.wav`), encodeWav(isolated, sampleRate));
+  await writeFile(resolve(dirname(output), `audio-v${version}-${material}.wav`), encodeWav(isolated, sampleRate));
 }
-const report = { output, seconds: samples.length / sampleRate, impacts: events.length,
+const report = { output: basename(output), flightRate: simulation.getDiagnostics().flightRate, seconds: samples.length / sampleRate, impacts: events.length,
   heightMm: simulation.bowl.holdHeight * MM_PER_UNIT, strength: 0.35, seed: 20261130,
   timeScale: TIME_SCALE, postImpactTimeScale: POST_IMPACT_TIME_SCALE,
   materials: [...new Set(events.map(event => event.material))], peak, result: simulation.getResult(),

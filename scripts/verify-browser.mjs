@@ -56,7 +56,26 @@ const screenshot = async filename => {
   await writeFile(join(outputs, filename), bytes);
   report.screenshots.push(filename);
 };
-const rollWithTouch = async () => {
+const checkPageZoom = async () => {
+  // Pinch over the header rather than the canvas: the canvas already consumes gestures.
+  const header = await box('.game-header h1');
+  const points = radius => [-1,1].map((direction,i)=>({x:header.x+direction*radius,y:header.y,id:i+1,radiusX:5,radiusY:5,force:1}));
+  await evaluate("window.__pageScales=[visualViewport.scale]; visualViewport.addEventListener('resize',()=>window.__pageScales.push(visualViewport.scale))");
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points(15)});
+  for (const radius of [20,32,48,66,82]) {
+    await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points(radius)});
+    await delay(20);
+  }
+  await touch('touchEnd');
+  for (let tapNumber=0;tapNumber<2;tapNumber++) {
+    await touch('touchStart',header.x,header.y); await delay(30); await touch('touchEnd'); await delay(65);
+  }
+  await delay(180);
+  const scales=await evaluate('[...window.__pageScales,visualViewport.scale]');
+  assert.ok(scales.every(v=>Math.abs(v-1)<0.001),`Pinch or double tap magnified the full page: ${scales}`);
+  report.checks.pageZoom={pinchAndDoubleTapDuringRoll:true,minimumScale:Math.min(...scales),maximumScale:Math.max(...scales)};
+};
+const rollWithTouch = async (verifyZoom=false) => {
   const p = await box('#scene');
   await touch('touchStart', p.x, p.y);
   await delay(300);
@@ -67,6 +86,7 @@ const rollWithTouch = async () => {
   await delay(150);
   await touch('touchEnd');
   await until(() => evaluate('document.body.classList.contains("rolling")'), 'Touch release did not start a throw', 3);
+  if (verifyZoom) await checkPageZoom();
   await settled();
 };
 
@@ -96,7 +116,7 @@ try {
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 402, height: 874, deviceScaleFactor: 1, mobile: true,
     screenWidth: 402, screenHeight: 874, screenOrientation: { type: 'portraitPrimary', angle: 0 } });
-  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__documentId=crypto.randomUUID();
@@ -130,7 +150,7 @@ try {
     assert.equal(new URL(target).hostname,'127.0.0.1');
     await until(()=>evaluate('!!navigator.serviceWorker.controller'),'Legacy worker did not take control');
     const previousCaches=await evaluate('caches.keys()');
-    assert.ok(previousCaches.some(name=>name.includes('v4.2.0')));
+    assert.ok(previousCaches.some(name=>name.includes('v4.3.0-final')));
     const installingDocument=await evaluate('__documentId');
     await send('Page.reload',{ignoreCache:false});
     await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(installingDocument)} && document.readyState==='complete' && !!navigator.serviceWorker.controller`),'A returning visit did not open under the legacy worker');
@@ -139,10 +159,10 @@ try {
     const response=await fetch(new URL('/__activate_test_release',target),{method:'POST'});
     assert.equal(response.status,204);
     await evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)').catch(()=>{});
-    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && document.querySelector('#drop-height')?.max==='200'`),'The legacy client did not update to v4.3');
+    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && document.querySelector('meta[name="viewport"]')?.content.includes('maximum-scale=1')`),'The legacy client did not update its viewport');
     const nextCaches=await evaluate('caches.keys()');
-    assert.ok(nextCaches.some(name=>name.includes('v4.3.0-final')));
-    assert.ok(!nextCaches.some(name=>name.includes('v4.2.0')));
+    assert.ok(nextCaches.some(name=>name.includes('v4.4.0-final')));
+    assert.ok(!nextCaches.some(name=>name.includes('v4.3.0-final')));
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("chinchiro")).p[2].name'),'保存確認');
     report.checks.cacheUpgrade={previousCaches,nextCaches,persistedName:true,automaticReload:true};
   }
@@ -164,7 +184,7 @@ try {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await tap('#sound-toggle'); assert.equal(await evaluate('document.getElementById("sound-toggle").getAttribute("aria-pressed")'), 'false');
   await tap('#sound-toggle'); assert.equal(await evaluate('document.getElementById("sound-toggle").getAttribute("aria-pressed")'), 'true');
-  await rollWithTouch();
+  await rollWithTouch(true);
   for(let retry=0; retry<4 && await evaluate("document.querySelector('.result-card').dataset.kind!=='valid'"); retry++) await rollWithTouch();
   assert.equal(await evaluate("document.querySelector('.result-card').dataset.kind"),'valid');
   await until(() => evaluate(`window.__cameraScale > ${fullViewScale * 1.13}`),'Valid result did not enlarge in WebGL',4);
@@ -240,6 +260,24 @@ try {
   await until(()=>evaluate(`window.__documentId!==${JSON.stringify(previousDocument)} && document.querySelector('#unit')?.value==='500'`),'500 yen selection did not persist offline');
   assert.deepEqual(await payments(),[1000,4000,7500,7500]);
   report.checks.settlement={bill:20000,allFiveUnits:true,tiedHifumi:true,offlinePersistence500:true};
+  await settleInput('#unit',10);
+  for(const [i,role] of [0,5,5,5].entries())await settleInput(`#rows .person:nth-child(${i+1}) select`,role);
+  const turn='#adjustments button[data-role="5"]';
+  assert.deepEqual(await payments(),[0,6670,6670,6660]);
+  await screenshot('settlement-remainder-402x874.png');
+  await tap(turn);
+  const rotated=await payments();
+  assert.deepEqual(rotated,[0,6660,6670,6670]);
+  const beforeRotationReload=await evaluate('__documentId');
+  await send('Page.reload',{ignoreCache:false});
+  await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(beforeRotationReload)} && !!document.querySelector('#adjustments button')`),'Offline rotation did not reload');
+  assert.deepEqual(await payments(),rotated);
+  await tap('#adjustments button:last-child');
+  assert.equal(await evaluate("document.querySelector('#unit').value"),'1');
+  const finer=await payments();
+  assert.equal(Math.max(...finer.slice(1))-Math.min(...finer.slice(1)),1);
+  assert.equal(finer.reduce((a,b)=>a+b),20000);
+  report.checks.settlement.remainder={rotated,persistedOffline:true,finer};
   assert.equal(errors.length, 0, 'No uncaught browser errors');
   const origin = new URL(target).origin;
   report.checks.externalRequests = network.filter(request => /^https?:/.test(request.url) && new URL(request.url).origin !== origin);

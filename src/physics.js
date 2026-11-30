@@ -1,6 +1,7 @@
 import * as CANNON from 'cannon-es';
 import { launchForPower } from './launch.js';
 import { DIMENSIONS_MM as MM, toSceneUnits } from './dimensions.js';
+import { flightRateForLaunch } from './flight-clock.js';
 
 // Metres are scaled to the scene. Both renderer and collision geometry use these values.
 export const BOWL = Object.freeze({
@@ -10,9 +11,10 @@ export const BOWL = Object.freeze({
   wallThickness: toSceneUnits(MM.wallThickness), segments: 48, tableY: -toSceneUnits(MM.bottomThickness),
   holdHeight: toSceneUnits(MM.holdHeight), minHoldHeight: toSceneUnits(MM.minHoldHeight),
   maxHoldHeight: toSceneUnits(MM.maxHoldHeight),
-  restitution: 0.49, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
-  linearDamping: 0.12, angularDamping: 0.16,
-  openingSpin: 3.4,
+  restitution: 0.49, floorRestitution: 0.65, fastImpactRestitution: 0.44,
+  friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
+  linearDamping: 0.12, angularDamping: 0.03, torsionStaticRatio: 2.2,
+  openingSpin: 7.0,
 });
 export const FACE_VALUES = Object.freeze([1, 6, 2, 5, 3, 4]);
 const NORMALS = [
@@ -30,6 +32,58 @@ const OPENING_AXES = [
   new CANNON.Vec3(-0.4, 1, 0.35).unit(),
   new CANNON.Vec3(0.3, -0.5, 1).unit(),
 ];
+
+// On the flat glaze, use a sliding resultant below the die's centre and a
+// separate torsional resistance for a loaded face. Independent friction at
+// each corner otherwise arrests face spin almost instantly in the solver.
+class BowlContactSolver extends CANNON.GSSolver {
+  constructor(floor, walls, bowl) {
+    super();
+    this.floor = floor;
+    this.walls = walls;
+    this.bowl = bowl;
+    this.floorContacts = new Map();
+  }
+  solve(dt, world) {
+    const { floor, walls, bowl, floorContacts } = this;
+    floorContacts.clear();
+    for (const contact of world.contacts) {
+      const { bi, bj, ni } = contact;
+      const onFloor = bi === floor || bj === floor;
+      if (onFloor || bi === walls || bj === walls) {
+        const die = bi === floor || bi === walls ? bj : bi;
+        // Faster normal impacts dissipate more energy. Oblique, grazing hits
+        // use the same material curve as a vertical fall at the same normal speed.
+        const speed = Math.abs(die.velocity.dot(ni));
+        const t = Math.max(0, Math.min(1, (speed - 10) / 4));
+        const usual = onFloor ? bowl.floorRestitution : bowl.restitution;
+        contact.restitution = usual + (Math.min(usual, bowl.fastImpactRestitution) - usual) * t * t * (3 - 2 * t);
+        if (onFloor && Math.abs(ni.y) > 0.99) floorContacts.set(die, (floorContacts.get(die) || 0) + 1);
+      }
+      // Resting contacts do not repeatedly bounce on minor solver corrections.
+      if (Math.abs(contact.getImpactVelocityAlongNormal()) < 0.7) contact.restitution = 0;
+    }
+    for (const friction of world.frictionEquations) {
+      const die = friction.bi === floor ? friction.bj : friction.bj === floor ? friction.bi : null;
+      if (!floorContacts.has(die)) continue;
+      const arm = friction.bi === die ? friction.ri : friction.rj;
+      arm.x = 0;
+      arm.z = 0;
+    }
+    for (const [die, points] of floorContacts) {
+      if (points < 2 || die.position.y > bowl.diceSize * 0.52 ||
+        Math.hypot(die.angularVelocity.x, die.angularVelocity.z) > 0.4) continue;
+      // Coulomb torque = friction coefficient × normal load × effective radius.
+      // A square resting face has a mean radius of about 0.38 side lengths.
+      const omega = die.angularVelocity.y;
+      // Friction rises smoothly as the tangential speed approaches rest.
+      const grip = 1 + (bowl.torsionStaticRatio - 1) * Math.exp(-(omega * omega) / 9);
+      const torque = grip * bowl.friction * die.mass * Math.abs(world.gravity.y) * 0.38 * bowl.diceSize;
+      die.angularVelocity.y -= Math.sign(omega) * Math.min(Math.abs(omega), torque * die.invInertia.y * dt);
+    }
+    return super.solve(dt, world);
+  }
+}
 
 export function classifyDice(values) {
   if (!Array.isArray(values) || values.length !== 3 || values.some(v => !Number.isInteger(v) || v < 1 || v > 6)) {
@@ -83,7 +137,7 @@ function wallSegment(index, bowl) {
 export function createSimulation({ random = Math.random, config = {} } = {}) {
   const settings = { ...BOWL, ...config };
   if (Object.values(settings).some(value => !Number.isFinite(value)) || settings.diceSize <= 0 ||
-    settings.openingSpin < 0 || settings.openingSpin > 6 ||
+    settings.openingSpin < 0 || settings.openingSpin > 12 || settings.torsionStaticRatio < 1 ||
     settings.bottomRadius <= settings.diceSize * 3 || settings.topRadius <= settings.bottomRadius ||
     settings.height <= settings.diceSize * 2 || !Number.isInteger(settings.segments) || settings.segments < 12) {
     throw new RangeError('Invalid physical bowl configuration');
@@ -98,12 +152,12 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
   settings.holdHeight = Math.max(settings.holdHeight, settings.minHoldHeight);
   const bowl = Object.freeze(settings);
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0), allowSleep: true });
-  world.solver.iterations = 20;
-  world.solver.tolerance = 0.00001;
   const ceramic = new CANNON.Material('ceramic');
+  const floorCeramic = new CANNON.Material('ceramic');
   const ivory = new CANNON.Material('dice');
   const wood = new CANNON.Material('table');
   world.addContactMaterial(new CANNON.ContactMaterial(ivory, ceramic, { friction: bowl.friction, restitution: bowl.restitution }));
+  world.addContactMaterial(new CANNON.ContactMaterial(ivory, floorCeramic, { friction: bowl.friction, restitution: bowl.floorRestitution }));
   world.addContactMaterial(new CANNON.ContactMaterial(ivory, ivory, { friction: bowl.diceFriction, restitution: bowl.diceRestitution }));
   world.addContactMaterial(new CANNON.ContactMaterial(ivory, wood, { friction: 0.48, restitution: 0.2 }));
 
@@ -111,7 +165,7 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
   table.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
   table.position.y = bowl.tableY;
   world.addBody(table);
-  const bottom = new CANNON.Body({ mass: 0, material: ceramic });
+  const bottom = new CANNON.Body({ mass: 0, material: floorCeramic });
   bottom.addShape(new CANNON.Cylinder(bowl.bottomRadius + 0.03, bowl.bottomRadius + 0.03, 0.12, bowl.segments));
   bottom.position.y = -0.06;
   world.addBody(bottom);
@@ -135,6 +189,9 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     world.addBody(body);
     return body;
   });
+  world.solver = new BowlContactSolver(bottom, walls, bowl);
+  world.solver.iterations = 20;
+  world.solver.tolerance = 0.00001;
   let running = false;
   let held = false;
   let elapsed = 0;
@@ -147,7 +204,7 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
   let diagnostics;
   function resetDiagnostics() {
     diagnostics = { entered: [false, false, false], contactsDice: 0, contactsBowl: 0,
-      escapedBeforeEntry: false, contactBeforeAllEntered: false, firstBowlContactTime: null,
+      escapedBeforeEntry: false, contactBeforeAllEntered: false, firstBowlContactTime: null, flightRate: null,
       rotationTotal: [0, 0, 0], rebounds: 0, exitEvents: [],
       dieContactsDice: [0, 0, 0], dieContactsBowl: [0, 0, 0], releaseVelocity: { x: 0, y: 0, z: 0 } };
   }
@@ -276,6 +333,7 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     }
     const launchVelocity = { x: requested.x * scale, y: requested.y, z: requested.z * scale };
     diagnostics.releaseVelocity = launchVelocity;
+    diagnostics.flightRate = flightRateForLaunch(bowl, dice.map(body => body.position), launchVelocity, FIXED_STEP);
     const requestedSpin = new CANNON.Vec3(...['x', 'y', 'z'].map(axis => finiteClamp(angularVelocity?.[axis], 0, -25, 25)));
     const effort = Math.max(Math.hypot(requested.x, requested.z) / 12, -requested.y / 12, requestedSpin.length() / 21.6);
     const fade = Math.max(0, Math.min(1, (effort - 0.2) / 0.3));
@@ -287,7 +345,11 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
       body.velocity.set(launchVelocity.x, launchVelocity.y, launchVelocity.z);
       body.angularVelocity.copy(requestedSpin);
       if (openingMagnitude > 0) {
-        const opening = body.quaternion.vmult(OPENING_AXES[index]).scale(openingMagnitude);
+        const opening = body.quaternion.vmult(OPENING_AXES[index]);
+        // The thumb and fingertips twist the three dice about different axes.
+        opening.y += index === 1 ? -2.5 : 2.5;
+        opening.normalize();
+        opening.scale(openingMagnitude, opening);
         body.angularVelocity.vadd(opening, body.angularVelocity);
       }
       body.force.setZero(); body.torque.setZero();

@@ -3,14 +3,18 @@ import { TIME_SCALE, simulationToDisplayTime } from './timing.js';
 import { recordedContactAt } from './recorded-contact.js';
 
 const MAX_EVENTS = 256;
-const MAX_SECONDS = 10;
+// The 14-scene-second safety timeout can play beyond ten seconds.
+const MAX_SECONDS = 16;
 
 // Read-only observers: audio never applies a force or changes the simulation clock.
 export function observeCollisions(simulation, { onImpact = () => {}, minimumSpeed = 0.06 } = {}) {
   const { world, dice } = simulation;
   const pending = new Map(), lastContact = new Map();
   let active = false, startedAt = 0, events = [];
-  const toDisplayTime = seconds => simulationToDisplayTime(seconds, simulation.getDiagnostics().firstBowlContactTime);
+  const toDisplayTime = seconds => {
+    const { firstBowlContactTime, flightRate } = simulation.getDiagnostics();
+    return simulationToDisplayTime(seconds, firstBowlContactTime, flightRate);
+  };
   const elapsed = () => toDisplayTime(Math.max(0, world.time - startedAt));
   const listeners = dice.map(die => {
     const listener = ({ body: other, contact }) => {
