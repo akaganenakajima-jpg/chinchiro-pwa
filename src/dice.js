@@ -18,7 +18,6 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let simulation;
 let diceAudio;
 let hadReadyAudio = false;
-let soundAttempt = 0;
 let renderer;
 let running = false;
 let roundUi;
@@ -178,7 +177,6 @@ function resize() {
 function finish(result) {
   diceAudio?.end();
   running = false;
-  if (diceAudio) showSoundState(diceAudio.getPlaybackState());
   cameraDirector?.showResult(result.kind);
   document.body.classList.remove('rolling');
   strength.disabled = direction.disabled = false;
@@ -234,7 +232,6 @@ function beginRolling() {
   cameraDirector?.update(0, true);
   diceAudio?.begin();
   running = true;
-  if (diceAudio) showSoundState(diceAudio.getPlaybackState());
   lastTime = 0;
   throwCount += 1;
   if (roundUi) $('round-result-owner').hidden = true;
@@ -492,24 +489,13 @@ function initializeSound() {
 }
 
 function showSoundState(state) {
-  const toggle = $('sound-toggle'), test = $('sound-test');
+  const toggle = $('sound-toggle');
   if (state === 'ready') hadReadyAudio = true;
   const waitingLabel = hadReadyAudio ? '音を再開' : '音をオン';
   const labels = { ready: '音あり', muted: '音なし', waiting: waitingLabel, unavailable: '音声非対応' };
-  const instructions = '器の音、サイコロ同士の音の順に試せます。';
-  const messages = {
-    ready: instructions,
-    muted: '衝突音はオフです。',
-    waiting: hadReadyAudio ? '音声が中断されました。「音を再開」をタップしてください。' : instructions,
-    unavailable: 'このブラウザでは衝突音を再生できません。'
-  };
   toggle.disabled = state === 'unavailable';
-  test.disabled = toggle.disabled || running;
   toggle.setAttribute('aria-pressed', String(state === 'ready'));
   toggle.textContent = labels[state];
-  test.textContent = state === 'muted' ? '音をオンにしてテスト' : '音をテスト';
-  $('audio-status').textContent = running && !toggle.disabled
-    ? 'サイコロが止まると音をテストできます。' : messages[state];
 }
 
 function setSoundMuted(muted) {
@@ -519,35 +505,20 @@ function setSoundMuted(muted) {
   showSoundState(diceAudio.getPlaybackState());
 }
 
-async function requestSound(test = false) {
+function requestSound() {
   if (!diceAudio || diceAudio.isMuted()) return;
-  const attempt = ++soundAttempt;
-  // Start playback inside the original touch or click before the first await.
-  const started = await (test ? diceAudio.preview() : diceAudio.unlock());
-  if (attempt !== soundAttempt || diceAudio.isMuted() || (test && running)) return;
-  if (test && started) {
-    $('audio-status').textContent = '器の音、サイコロ同士の音の順に再生しました。聞こえないときは、端末の音量と出力先を確認してください。';
-  } else if (test && !started && diceAudio.getPlaybackState() !== 'unavailable') {
-    $('audio-status').textContent = 'テスト音を再生できませんでした。「音をテスト」をタップして再試行してください。';
-  } else if (!started && diceAudio.getPlaybackState() === 'waiting') {
-    $('audio-status').textContent = '音声を開始できませんでした。「音をテスト」で再試行できます。';
-  }
+  // Unlock within the original user gesture so Safari can grant playback.
+  return diceAudio.unlock();
 }
 
 $('sound-toggle').addEventListener('click', () => {
   if (!diceAudio) return;
   if (diceAudio.getPlaybackState() === 'ready') {
-    ++soundAttempt;
     setSoundMuted(true);
     return;
   }
   if (diceAudio.isMuted()) setSoundMuted(false);
   return requestSound();
-});
-$('sound-test').addEventListener('click', () => {
-  if (!diceAudio || running) return;
-  if (diceAudio.isMuted()) setSoundMuted(false);
-  return requestSound(true);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { endGesture(true); diceAudio?.pause(); }

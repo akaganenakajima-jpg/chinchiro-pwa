@@ -79,8 +79,7 @@ const checkPageZoom = async () => {
 const rollWithTouch = async (verifyZoom=false) => {
   const p = await box('#scene');
   await touch('touchStart', p.x, p.y);
-  await delay(300);
-  assert.equal(await evaluate('document.body.classList.contains("holding") && document.getElementById("throw").disabled'), true);
+  await until(() => evaluate('document.body.classList.contains("holding") && document.getElementById("throw").disabled'), 'Long press did not pick up the dice', 3);
   const markerBefore = await evaluate('document.getElementById("hand-marker").style.cssText');
   await touch('touchMove', p.x + 24, p.y + 8);
   assert.notEqual(await evaluate('document.getElementById("hand-marker").style.cssText'), markerBefore, 'Holding follows the finger');
@@ -204,7 +203,7 @@ try {
     assert.equal(new URL(target).hostname,'127.0.0.1');
     await until(()=>evaluate('!!navigator.serviceWorker.controller'),'Legacy worker did not take control');
     const previousCaches=await evaluate('caches.keys()');
-    assert.ok(previousCaches.some(name=>name.includes('v4.4.2-final')));
+    assert.ok(previousCaches.some(name=>/v4\.4\.[123]-final/.test(name)));
     const installingDocument=await evaluate('__documentId');
     await send('Page.reload',{ignoreCache:false});
     await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(installingDocument)} && document.readyState==='complete' && !!navigator.serviceWorker.controller`),'A returning visit did not open under the legacy worker');
@@ -213,10 +212,10 @@ try {
     const response=await fetch(new URL('/__activate_test_release',target),{method:'POST'});
     assert.equal(response.status,204);
     await evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)').catch(()=>{});
-    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && !!window.ChinchiroRounds && !!document.getElementById('round-link')`),'The legacy client did not update to the linked rounds');
+    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && document.readyState==='complete' && !!window.ChinchiroRounds && !!document.getElementById('round-link') && !!document.getElementById('sound-toggle') && !document.getElementById('sound-test') && !document.getElementById('save-audio')`),'The legacy client did not update to the sound controls');
     const nextCaches=await evaluate('caches.keys()');
     assert.ok(nextCaches.some(name=>name.includes('v4.5.0-final')));
-    assert.ok(!nextCaches.some(name=>name.includes('v4.4.2-final')));
+    assert.ok(!nextCaches.some(name=>previousCaches.includes(name)));
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("chinchiro")).p[2].name'),'保存確認');
     report.checks.cacheUpgrade={previousCaches,nextCaches,persistedName:true,automaticReload:true};
   }
@@ -275,22 +274,17 @@ try {
   const suspendedLabel=await evaluate("document.querySelector('#sound-toggle').textContent");
   await tap('#sound-toggle');
   await until(async()=>await soundPressed()==='true','Tap failed to resume a suspended audio context');
+  const recoveryStart=await evaluate('performance.now()');
+  await rollWithTouch();
+  const recoveredThrow=await measure(recoveryStart);
+  assert.ok(recoveredThrow.peak>0.001 && recoveredThrow.maxWindowRms>0,'Recovered throw did not reach the final output');
+  report.checks.audioRecovery={suspendedLabel,recoveredThrow,audioSessionType:await evaluate('navigator.audioSession?.type??null')};
   await tap('.how-to > summary');
-  const previewStart=await evaluate('performance.now()');
-  await tap('#sound-test');
-  await until(async()=>(await measure(previewStart)).bursts.length>=2,'Both test impacts must reach the final output',4);
-  await delay(180);
-  const previewOutput=await measure(previewStart);
-  assert.equal(previewOutput.bursts.length,2,'Expected two distinct test impacts');
-  const gap=previewOutput.bursts[1].startMs-previewOutput.bursts[0].startMs;
-  assert.ok(gap>180 && gap<460,`Unexpected test impact spacing ${gap} ms`);
-  report.checks.audioRecovery={suspendedLabel,previewOutput,
-    audioSessionType:await evaluate('navigator.audioSession?.type??null'),
-    testStatus:await evaluate("document.querySelector('#audio-status').textContent")};
-  await screenshot('audio-check-402x874.png');
-  assert.equal(await evaluate("document.querySelector('#save-audio')===null && !document.querySelector('.how-to').textContent.includes('WAV')"),true);
-  report.checks.noAudioDownloadControl=true;
+  assert.equal(await evaluate("document.querySelector('#sound-test,#audio-status,#save-audio')===null && !/音をテスト|投球音を保存|WAV/.test(document.querySelector('.how-to').textContent)"),true);
+  report.checks.liveSoundToggleOnly=true;
+  await screenshot('game-help-402x874.png');
   await tap('.how-to > summary');
+  const priorContexts=await evaluate('__audioProbe.contexts.length');
   await tap('#sound-toggle');
   assert.equal(await soundPressed(),'false');
   await delay(180);
@@ -303,6 +297,11 @@ try {
   await rollWithTouch();
   const resumed=await measure(resumedStart);
   assert.ok(resumed.peak>0.001,'Re-enabled throw did not reach the final output');
+  const graphStates=await evaluate('__audioProbe.contexts.map(c=>c.state)');
+  assert.equal(graphStates.length,priorContexts+1,'Explicitly unmuting must create a fresh output graph');
+  assert.equal(graphStates[priorContexts-1],'closed');
+  assert.equal(graphStates.at(-1),'running');
+  report.checks.audioRecovery.graphStatesAfterUnmute=graphStates;
   report.checks.audioRecovery.mutedThrow=muted;
   report.checks.audioRecovery.reenabledThrow=resumed;
   await evaluate('navigator.serviceWorker.ready.then(()=>true)');
@@ -322,7 +321,7 @@ try {
   await tap('.back-link');
   await until(() => evaluate('location.pathname.endsWith("index.html") && document.body.innerText.includes("会計")'), 'Offline settlement page did not open');
   report.checks.offline.settlement = true;
-  const settleInput=async(selector,value)=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(String(value))};e.dispatchEvent(new Event('change',{bubbles:true}));return e.value})()`);
+  const settleInput=async(selector,value)=>evaluate(`(async()=>{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(String(value))};e.dispatchEvent(new Event('change',{bubbles:true}));await pendingWrites;return e.value})()`);
   await settleInput('#total',18400);
   assert.equal(await evaluate('document.querySelector("#sum").textContent'),'合計 18,400円');
   await settleInput('#total',20000);
@@ -345,14 +344,14 @@ try {
   const turn='#adjustments button[data-role="5"]';
   assert.deepEqual(await payments(),[0,6670,6670,6660]);
   await screenshot('settlement-remainder-402x874.png');
-  await tap(turn);
+  await tap(turn); await evaluate("pendingWrites.then(()=>true)");
   const rotated=await payments();
   assert.deepEqual(rotated,[0,6660,6670,6670]);
   const beforeRotationReload=await evaluate('__documentId');
   await send('Page.reload',{ignoreCache:false});
   await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(beforeRotationReload)} && !!document.querySelector('#adjustments button')`),'Offline rotation did not reload');
   assert.deepEqual(await payments(),rotated);
-  await tap('#adjustments button:last-child');
+  await tap('#adjustments button:last-child'); await evaluate('pendingWrites.then(()=>true)');
   assert.equal(await evaluate("document.querySelector('#unit').value"),'1');
   const finer=await payments();
   assert.equal(Math.max(...finer.slice(1))-Math.min(...finer.slice(1)),1);

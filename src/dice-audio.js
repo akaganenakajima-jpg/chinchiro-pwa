@@ -135,7 +135,7 @@ export function createDiceAudio(simulation, {
   navigatorObject = globalThis.navigator, onStateChange = () => {},
 } = {}) {
   let context = null, master = null, muted = false, paused = false, disposed = false;
-  let rolling = false, origin = 0, previousState, previewId = 0, wakeId = 0;
+  let rolling = false, origin = 0, previousState, wakeId = 0;
   let resumeOnActivation = false, tailTimer = null;
   let lastEvents = [], lastDuration = 0, recordingRate = 44100, pending = [];
   const sources = new Set();
@@ -165,12 +165,11 @@ export function createDiceAudio(simulation, {
   }
   function stopSources() {
     clearTimeout(tailTimer); tailTimer = null;
-    previewId++;
     pending = [];
     for (const source of sources) { try { source.stop(); } catch { /* Already ended. */ } }
     sources.clear();
   }
-  function play(event, when, onEnded) {
+  function play(event, when) {
     if (getPlaybackState() !== 'ready' || sources.size >= 24) return false;
     const samples = synthesizeImpact(event, context.sampleRate);
     const buffer = context.createBuffer(1, samples.length, context.sampleRate);
@@ -178,7 +177,7 @@ export function createDiceAudio(simulation, {
     const source = context.createBufferSource();
     source.buffer = buffer; source.connect(master); sources.add(source);
     source.onended = () => {
-      sources.delete(source); source.disconnect(); onEnded?.();
+      sources.delete(source); source.disconnect();
       if (tailTimer !== null && !sources.size) {
         clearTimeout(tailTimer); tailTimer = null; routePlayback(false);
       }
@@ -221,6 +220,7 @@ export function createDiceAudio(simulation, {
       }
       syncRunningClock(); notify();
     };
+    syncRunningClock();
   }
   function suspendOutput() {
     if (context && context.state !== 'closed') {
@@ -266,37 +266,8 @@ export function createDiceAudio(simulation, {
       timer = setTimeout(() => resolve(false), milliseconds);
     })]).finally(() => clearTimeout(timer));
   }
-  async function preview() {
-    if (disposed || muted || rolling || !AudioContextClass) return false;
-    stopSources();
-    const id = previewId;
-    // Standalone Safari can show 'running' after a lock with a silent output.
-    // An explicit test reopens the graph and gives route changes distinct tasks.
-    const hadContext = Boolean(context);
-    if (hadContext) { routePlayback(false); closeContext(); }
-    paused = false;
-    try {
-      if (!hadContext) routePlayback(true);
-      openContext();
-      const ready = wake();
-      if (hadContext) await new Promise(resolve => setTimeout(resolve, 0));
-      if (id !== previewId || disposed) return false;
-      routePlayback(true);
-      if (!await ready || id !== previewId) return false;
-      const start = context.currentTime + 0.025;
-      const played = new Promise(resolve => {
-        const bowl = play({ material: 'ceramic', speed: 1.5, variant: 1 }, start);
-        const die = play({ material: 'dice', speed: 1.5, variant: 2 }, start + 0.3, () => resolve(true));
-        if (!bowl || !die) resolve(false);
-      });
-      const finished = await limit(played, 1600);
-      if (!finished && id === previewId) closeContext();
-      return finished && id === previewId && getPlaybackState() === 'ready';
-    } catch { return false; }
-    finally { if (id === previewId) routePlayback(false); notify(); }
-  }
   return {
-    unlock, preview, getPlaybackState,
+    unlock, getPlaybackState,
     begin() {
       stopSources(); observer.start(); rolling = true;
       if (context && !muted && !paused) routePlayback(true);
@@ -330,7 +301,9 @@ export function createDiceAudio(simulation, {
     setMuted(value) {
       muted = Boolean(value);
       if (master) master.gain.setValueAtTime(muted ? 0 : 1, context.currentTime);
-      if (muted) { stopSources(); routePlayback(false); suspendOutput(); }
+      // Rebuild the output graph on the next unmute gesture. On iOS a stale
+      // graph may report "running" even while its device route remains silent.
+      if (muted) { stopSources(); routePlayback(false); closeContext(); }
       notify();
     },
     isMuted: () => muted,
