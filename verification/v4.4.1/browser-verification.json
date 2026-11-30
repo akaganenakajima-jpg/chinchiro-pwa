@@ -1,0 +1,108 @@
+{
+  "target": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/dice.html",
+  "viewport": {
+    "width": 402,
+    "height": 874
+  },
+  "browser": "Installed Google Chrome, isolated headless profile",
+  "checks": {
+    "layout": {
+      "width": 402,
+      "height": 874,
+      "dpr": 1,
+      "overflow": false,
+      "fixedHeightLabel": "16.5 cm",
+      "sliders": [
+        "strength",
+        "direction"
+      ],
+      "scene": {
+        "width": 370,
+        "height": 341
+      },
+      "header": 56,
+      "footer": 799,
+      "controlsBottom": 668.859375
+    },
+    "pageZoom": {
+      "pinchAndDoubleTapDuringRoll": true,
+      "minimumScale": 1,
+      "maximumScale": 1
+    },
+    "resultZoom": {
+      "ratioToInitial": 1.9076457916302623,
+      "straightDown": true,
+      "observedViewMatrices": 3
+    },
+    "touchAndAudio": {
+      "contexts": [
+        "running"
+      ],
+      "resumeCalls": 0,
+      "impacts": 27,
+      "peak": 0.1283859759569168,
+      "result": "5の目"
+    },
+    "buttonAndHeight": {
+      "fixedHeightMm": 165,
+      "result": "1の目"
+    },
+    "download": {
+      "bytes": 328454,
+      "sampleRate": 48000,
+      "peak": 0.2384033203125
+    },
+    "cacheNames": [
+      "chinchiro-pwa-v4.4.1-final"
+    ],
+    "offline": {
+      "canvas": true,
+      "throw": true,
+      "audioImpacts": 30,
+      "contexts": [
+        {
+          "state": "running",
+          "time": 3.4506666666666668
+        }
+      ],
+      "resumeCalls": 2,
+      "soundLabel": "音あり",
+      "result": "目なし",
+      "settlement": true
+    },
+    "settlement": {
+      "bill": 20000,
+      "allFiveUnits": true,
+      "tiedHifumi": true,
+      "offlinePersistence500": true,
+      "remainder": {
+        "rotated": [
+          0,
+          6660,
+          6670,
+          6670
+        ],
+        "persistedOffline": true,
+        "finer": [
+          0,
+          6666,
+          6667,
+          6667
+        ]
+      }
+    },
+    "externalRequests": []
+  },
+  "screenshots": [
+    "chrome-monochrome-402x874.png",
+    "chrome-monochrome-dark-402x874.png",
+    "chrome-touch-result-402x874.png",
+    "chrome-offline-402x874.png",
+    "settlement-500-402x874.png",
+    "settlement-1000-402x874.png",
+    "settlement-remainder-402x874.png"
+  ],
+  "chromeVersion": "Chrome/158.0.8127.37",
+  "errors": [],
+  "completedAt": "2026-11-30T09:26:40.351Z"
+}

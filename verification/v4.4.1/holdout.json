@@ -1,0 +1,339 @@
+{
+  "version": "4.4.1",
+  "sourceHashesLF": {
+    "src/physics.js": "dfff40875007f4a65ace173b80609ae9052dd78fc810aaf25d4ee25af874446b",
+    "src/timing.js": "65ce841d9165e1bb9980fac64f33b58d16b6c078f6f3d9ae67dcb9ac3eab09c1",
+    "src/launch.js": "169870bfbb71b88c66ffc0490881489328decd8b1f177cd8b7bd52b97986c4b5",
+    "src/dimensions.js": "e37e3d75b71334f8c733c118d1a822d92b4ede7c4cd4199fd6b065dc303b1608",
+    "src/gesture.js": "de6bd96c8fa975ce611bdbc0a5e231a694d31df3ec80c7273677c293cbfb3d7c",
+    "src/flight-clock.js": "e118cbf65cebd52e86680fba3fee804725509f77ee8d3f4255011004b58f13fa"
+  },
+  "runs": [
+    {
+      "file": "release-safe.json",
+      "version": "4.4.1",
+      "args": {
+        "count": "1000",
+        "seed": "48000000",
+        "scenarios": "safe",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-safe.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "file": "release-strong-a.json",
+      "version": "4.4.1",
+      "args": {
+        "count": "1000",
+        "seed": "49000000",
+        "scenarios": "aggressive",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-strong-a.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "file": "release-strong-b.json",
+      "version": "4.4.1",
+      "args": {
+        "count": "1000",
+        "seed": "49001000",
+        "scenarios": "aggressive",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-strong-b.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "file": "release-button.json",
+      "version": "4.4.1",
+      "args": {
+        "count": "1000",
+        "seed": "50000000",
+        "scenarios": "button-default",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-button.json",
+        "version": "4.4.1"
+      }
+    }
+  ],
+  "heights": {
+    "safe-165": {
+      "count": 1000,
+      "valid": 971,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.0038267584855551234
+      ],
+      "cocked": 29,
+      "allThreeEntered": 1000,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 971,
+          "min": 0.3549382716049379,
+          "mean": 0.4063330409022128,
+          "max": 0.41049382716049326
+        },
+        {
+          "n": 971,
+          "min": 1.3562991073907427,
+          "mean": 2.6574007021478274,
+          "max": 6.284918131212192
+        },
+        {
+          "n": 971,
+          "min": 1.7637065147981494,
+          "mean": 3.063733743050043,
+          "max": 6.689239118866512
+        }
+      ],
+      "overVideoUpperMean": [
+        971,
+        970,
+        971
+      ],
+      "overAllSixUpper": [
+        971,
+        966,
+        971
+      ]
+    },
+    "aggressive-165": {
+      "count": 2000,
+      "valid": 1896,
+      "shonben": 39,
+      "shonbenRate": 0.0195,
+      "shonbenWilson95": [
+        0.014297256348690845,
+        0.026545026088593226
+      ],
+      "cocked": 65,
+      "allThreeEntered": 2000,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 1896,
+          "min": 0.35446808510638306,
+          "mean": 0.37059892053200383,
+          "max": 0.401818181818182
+        },
+        {
+          "n": 1896,
+          "min": 1.0953798211768826,
+          "mean": 2.6599717039533015,
+          "max": 8.317319152923474
+        },
+        {
+          "n": 1896,
+          "min": 1.4721365779336395,
+          "mean": 3.030570624485307,
+          "max": 8.676208041812362
+        }
+      ],
+      "overVideoUpperMean": [
+        1896,
+        1884,
+        1895
+      ],
+      "overAllSixUpper": [
+        1896,
+        1861,
+        1890
+      ]
+    },
+    "button-default-165": {
+      "count": 1000,
+      "valid": 970,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.0038267584855551234
+      ],
+      "cocked": 30,
+      "allThreeEntered": 1000,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 970,
+          "min": 0.3888888888888884,
+          "mean": 0.3891561664757597,
+          "max": 0.3919753086419748
+        },
+        {
+          "n": 970,
+          "min": 1.4398214215937237,
+          "mean": 2.6306280422238437,
+          "max": 5.894113533511066
+        },
+        {
+          "n": 970,
+          "min": 1.8317967302356986,
+          "mean": 3.0197842086995976,
+          "max": 6.283002422399955
+        }
+      ],
+      "overVideoUpperMean": [
+        970,
+        968,
+        970
+      ],
+      "overAllSixUpper": [
+        970,
+        962,
+        970
+      ]
+    }
+  },
+  "scenarios": {
+    "safe": {
+      "count": 1000,
+      "valid": 971,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.0038267584855551234
+      ],
+      "cocked": 29,
+      "allThreeEntered": 1000,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 971,
+          "min": 0.3549382716049379,
+          "mean": 0.4063330409022128,
+          "max": 0.41049382716049326
+        },
+        {
+          "n": 971,
+          "min": 1.3562991073907427,
+          "mean": 2.6574007021478274,
+          "max": 6.284918131212192
+        },
+        {
+          "n": 971,
+          "min": 1.7637065147981494,
+          "mean": 3.063733743050043,
+          "max": 6.689239118866512
+        }
+      ],
+      "overVideoUpperMean": [
+        971,
+        970,
+        971
+      ],
+      "overAllSixUpper": [
+        971,
+        966,
+        971
+      ]
+    },
+    "aggressive": {
+      "count": 2000,
+      "valid": 1896,
+      "shonben": 39,
+      "shonbenRate": 0.0195,
+      "shonbenWilson95": [
+        0.014297256348690845,
+        0.026545026088593226
+      ],
+      "cocked": 65,
+      "allThreeEntered": 2000,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 1896,
+          "min": 0.35446808510638306,
+          "mean": 0.37059892053200383,
+          "max": 0.401818181818182
+        },
+        {
+          "n": 1896,
+          "min": 1.0953798211768826,
+          "mean": 2.6599717039533015,
+          "max": 8.317319152923474
+        },
+        {
+          "n": 1896,
+          "min": 1.4721365779336395,
+          "mean": 3.030570624485307,
+          "max": 8.676208041812362
+        }
+      ],
+      "overVideoUpperMean": [
+        1896,
+        1884,
+        1895
+      ],
+      "overAllSixUpper": [
+        1896,
+        1861,
+        1890
+      ]
+    },
+    "button-default": {
+      "count": 1000,
+      "valid": 970,
+      "shonben": 0,
+      "shonbenRate": 0,
+      "shonbenWilson95": [
+        0,
+        0.0038267584855551234
+      ],
+      "cocked": 30,
+      "allThreeEntered": 1000,
+      "contactBeforeAllEntered": 0,
+      "escapeBeforeEntry": 0,
+      "escapeWithoutOwnContact": 0,
+      "validDisplayTimes": [
+        {
+          "n": 970,
+          "min": 0.3888888888888884,
+          "mean": 0.3891561664757597,
+          "max": 0.3919753086419748
+        },
+        {
+          "n": 970,
+          "min": 1.4398214215937237,
+          "mean": 2.6306280422238437,
+          "max": 5.894113533511066
+        },
+        {
+          "n": 970,
+          "min": 1.8317967302356986,
+          "mean": 3.0197842086995976,
+          "max": 6.283002422399955
+        }
+      ],
+      "overVideoUpperMean": [
+        970,
+        968,
+        970
+      ],
+      "overAllSixUpper": [
+        970,
+        962,
+        970
+      ]
+    }
+  }
+}

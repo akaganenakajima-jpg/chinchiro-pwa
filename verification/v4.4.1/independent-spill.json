@@ -1,0 +1,123 @@
+{
+  "release": "1948c223aa35c6d02583d1eee25f974df2e5806f",
+  "sourcesLF": {
+    "src/physics.js": "dfff40875007f4a65ace173b80609ae9052dd78fc810aaf25d4ee25af874446b",
+    "src/gesture.js": "de6bd96c8fa975ce611bdbc0a5e231a694d31df3ec80c7273677c293cbfb3d7c",
+    "src/launch.js": "169870bfbb71b88c66ffc0490881489328decd8b1f177cd8b7bd52b97986c4b5",
+    "src/timing.js": "65ce841d9165e1bb9980fac64f33b58d16b6c078f6f3d9ae67dcb9ac3eab09c1",
+    "src/dimensions.js": "e37e3d75b71334f8c733c118d1a822d92b4ede7c4cd4199fd6b065dc303b1608",
+    "src/flight-clock.js": "e118cbf65cebd52e86680fba3fee804725509f77ee8d3f4255011004b58f13fa"
+  },
+  "sourceReports": [
+    {
+      "filename": "release-safe.json",
+      "sha256": "d6fb3d7701e768ea4c1c83d85dcce8d4cb3620ebe74b6e09b20eaf32ce44e01f",
+      "settings": {
+        "count": "1000",
+        "seed": "48000000",
+        "scenarios": "safe",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-safe.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "filename": "release-strong-a.json",
+      "sha256": "20c505fd82844fecf5a9db910725c07bb6af4c272ae9436c1f83387fcffae141",
+      "settings": {
+        "count": "1000",
+        "seed": "49000000",
+        "scenarios": "aggressive",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-strong-a.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "filename": "release-strong-b.json",
+      "sha256": "25c5d4dc3feb7dc7a407082fc74d237296966c4b37f771c4a6d6b0e85fac9c2d",
+      "settings": {
+        "count": "1000",
+        "seed": "49001000",
+        "scenarios": "aggressive",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-strong-b.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "filename": "release-button.json",
+      "sha256": "0c49054dc9d56577c31d298a2a1a4793d3ccbcd78933cca23b79c6d6ce590e31",
+      "settings": {
+        "count": "1000",
+        "seed": "50000000",
+        "scenarios": "button-default",
+        "heights": "165",
+        "progress": "200",
+        "output": "../analysis-v44/release-button.json",
+        "version": "4.4.1"
+      }
+    },
+    {
+      "filename": "release165-safe.json",
+      "sha256": "4d098515ef5331bb32701691b09cc6ec905307fb9ccc1c294975df203989a0cd",
+      "settings": {
+        "scenarios": "safe",
+        "heights": "165",
+        "count": "250",
+        "seed": "89361129",
+        "progress": "125",
+        "output": "../side-spill-verification/release165-safe.json"
+      }
+    },
+    {
+      "filename": "release165-strong.json",
+      "sha256": "5a4555adefdffeefd74476d07f043b5d84e9c433743de41077f93c875df8e8d6",
+      "settings": {
+        "scenarios": "aggressive",
+        "heights": "165",
+        "count": "400",
+        "seed": "97410111",
+        "progress": "200",
+        "output": "../side-spill-verification/release165-strong.json"
+      }
+    }
+  ],
+  "scenarios": {
+    "safe": {
+      "throws": 1250,
+      "outside": 0,
+      "pct": 0.0,
+      "wilson95pct": [
+        0,
+        0.30637516359580375
+      ],
+      "cocked": 36
+    },
+    "aggressive": {
+      "throws": 2400,
+      "outside": 41,
+      "pct": 1.7083333333333333,
+      "wilson95pct": [
+        1.2617768478653242,
+        2.3092348137276613
+      ],
+      "cocked": 77
+    },
+    "button-default": {
+      "throws": 1000,
+      "outside": 0,
+      "pct": 0.0,
+      "wilson95pct": [
+        0,
+        0.38267584855549136
+      ],
+      "cocked": 30
+    }
+  },
+  "enteredBeforeContactAllThrows": 4650,
+  "escapeWithoutOwnContact": 0
+}
