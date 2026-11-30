@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, writeFile, copyFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, resolve, join, sep, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +11,6 @@ const target = process.argv[2] || 'http://127.0.0.1:8766/dice.html';
 const outputs = resolve(process.argv[3] || resolve(root, '../../outputs'));
 const workRoot = resolve(root, '..');
 const profile = join(workRoot, `browser-check-${Date.now()}`);
-const downloads = join(profile, 'downloads');
 const chromePath = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const until = async (check, message, seconds = 20) => {
@@ -23,13 +22,13 @@ const until = async (check, message, seconds = 20) => {
   }
   throw new Error(`${message}${lastError ? `: ${lastError.message}` : ''}`);
 };
-await mkdir(downloads, { recursive: true });
+await mkdir(profile, { recursive: true });
 await mkdir(outputs, { recursive: true });
 const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',
   '--window-size=402,874', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
 let socket, session, sequence = 0;
-const pending = new Map(), errors = [], network = [], downloadEvents = [];
+const pending = new Map(), errors = [], network = [];
 const report = { target, viewport: { width: 402, height: 874 }, browser: 'Installed Google Chrome, isolated headless profile', checks: {}, screenshots: [] };
 let phase = 'online';
 const send = (method, params = {}, browser = false) => new Promise((resolve, reject) => {
@@ -92,6 +91,68 @@ const rollWithTouch = async (verifyZoom=false) => {
   await settled();
 };
 
+// Observe only this page's signal on the final edge to its audio destination.
+// Keep the native output connected. The analysis branch has no speaker output.
+function installOutputProbe() {
+  const probe = window.__audioProbe = { contexts: [], resumeCalls: 0, starts: [], frames: [] };
+  const Native = window.AudioContext || window.webkitAudioContext;
+  if (!Native) return;
+  const outputs = new WeakMap(), nativeConnect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function(destination, ...args) {
+    const result = nativeConnect.call(this, destination, ...args);
+    if (destination === this.context.destination) {
+      let analyser = outputs.get(this.context);
+      if (!analyser) {
+        analyser = this.context.createAnalyser();
+        analyser.fftSize = 2048;
+        outputs.set(this.context, analyser);
+        const samples = new Float32Array(analyser.fftSize);
+        const timer=setInterval(() => {
+          if(this.context.state==='closed'){clearInterval(timer);return;}
+          if(this.context.state==='running')analyser.getFloatTimeDomainData(samples);
+          else samples.fill(0);
+          let peak=0, square=0;
+          for (const v of samples) { peak=Math.max(peak,Math.abs(v)); square+=v*v; }
+          probe.frames.push({time:performance.now(),peak,rms:Math.sqrt(square/samples.length)});
+        },12);
+      }
+      nativeConnect.call(this,analyser,args[0]||0);
+    }
+    return result;
+  };
+  const Observed = class extends Native {
+    constructor(...args){super(...args);probe.contexts.push(this);}
+    resume(){probe.resumeCalls++;return super.resume();}
+    createBufferSource(){
+      const source=super.createBufferSource(),start=source.start.bind(source);
+      source.start=(when,...args)=>{
+        const samples=source.buffer?.getChannelData(0);let peak=0;
+        if(samples) for(const v of samples)peak=Math.max(peak,Math.abs(v));
+        probe.starts.push({when,peak,duration:source.buffer?.duration,state:this.state});
+        return start(when,...args);
+      };
+      return source;
+    }
+  };
+  if(window.AudioContext)window.AudioContext=Observed;
+  else window.webkitAudioContext=Observed;
+}
+
+function outputMeasurement(since=0) {
+  const frames=window.__audioProbe.frames.filter(f=>f.time>=since);
+  const bursts=[];
+  let lastAudible=-Infinity;
+  for (const f of frames) {
+    if (f.peak<0.001) continue;
+    if(f.time-lastAudible>100)bursts.push({startMs:f.time-since,peak:f.peak});
+    else bursts.at(-1).peak=Math.max(bursts.at(-1).peak,f.peak);
+    lastAudible=f.time;
+  }
+  return {frames:frames.length, peak:Math.max(0,...frames.map(f=>f.peak)),
+    maxWindowRms:Math.max(0,...frames.map(f=>f.rms)),bursts};
+}
+const measure = since => evaluate(`(${outputMeasurement.toString()})(${since})`);
+
 try {
   const endpoint = await until(async () => {
     const lines = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/);
@@ -108,11 +169,9 @@ try {
     } else {
       if (event.method === 'Runtime.exceptionThrown') errors.push({ phase, message: event.params.exceptionDetails.exception?.description || event.params.exceptionDetails.text });
       if (event.method === 'Network.requestWillBeSent') network.push({ phase, url: event.params.request.url });
-      if (event.method.startsWith('Browser.download')) downloadEvents.push(event);
     }
   });
   report.chromeVersion = (await send('Browser.getVersion', {}, true)).product;
-  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true }, true);
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' }, true);
   session = (await send('Target.attachToTarget', { targetId, flatten: true }, true)).sessionId;
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
@@ -139,20 +198,13 @@ try {
       }
       return nativeMatrix.call(this,location,transpose,values,...rest);
     };
-    window.__audioProbe={contexts:[],resumeCalls:0,starts:[]};
-    const Native=window.AudioContext;
-    if(Native)window.AudioContext=class extends Native{
-      constructor(...args){super(...args);window.__audioProbe.contexts.push(this);}
-      resume(){window.__audioProbe.resumeCalls++;return super.resume();}
-      createBufferSource(){const source=super.createBufferSource(),start=source.start.bind(source);
-        source.start=(when,...args)=>{const samples=source.buffer?.getChannelData(0);let peak=0;if(samples)for(const v of samples)peak=Math.max(peak,Math.abs(v));window.__audioProbe.starts.push({when,peak,duration:source.buffer?.duration,state:this.state});return start(when,...args);};return source;}
-    };` });
+    (${installOutputProbe.toString()})();` });
   await send('Page.navigate', { url: target });
   if (process.env.VERIFY_LOCAL_UPGRADE === '1') {
     assert.equal(new URL(target).hostname,'127.0.0.1');
     await until(()=>evaluate('!!navigator.serviceWorker.controller'),'Legacy worker did not take control');
     const previousCaches=await evaluate('caches.keys()');
-    assert.ok(previousCaches.some(name=>name.includes('v4.4.0-final')));
+    assert.ok(previousCaches.some(name=>name.includes('v4.4.1-final')));
     const installingDocument=await evaluate('__documentId');
     await send('Page.reload',{ignoreCache:false});
     await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(installingDocument)} && document.readyState==='complete' && !!navigator.serviceWorker.controller`),'A returning visit did not open under the legacy worker');
@@ -161,10 +213,10 @@ try {
     const response=await fetch(new URL('/__activate_test_release',target),{method:'POST'});
     assert.equal(response.status,204);
     await evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)').catch(()=>{});
-    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && !!document.getElementById('release-height')`),'The legacy client did not update to fixed height');
+    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && !!document.getElementById('sound-test')`),'The legacy client did not update to the sound controls');
     const nextCaches=await evaluate('caches.keys()');
-    assert.ok(nextCaches.some(name=>name.includes('v4.4.1-final')));
-    assert.ok(!nextCaches.some(name=>name.includes('v4.4.0-final')));
+    assert.ok(nextCaches.some(name=>name.includes('v4.4.2-final')));
+    assert.ok(!nextCaches.some(name=>name.includes('v4.4.1-final')));
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("chinchiro")).p[2].name'),'保存確認');
     report.checks.cacheUpgrade={previousCaches,nextCaches,persistedName:true,automaticReload:true};
   }
@@ -187,9 +239,13 @@ try {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await screenshot('chrome-monochrome-dark-402x874.png');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
-  await tap('#sound-toggle'); assert.equal(await evaluate('document.getElementById("sound-toggle").getAttribute("aria-pressed")'), 'false');
-  await tap('#sound-toggle'); assert.equal(await evaluate('document.getElementById("sound-toggle").getAttribute("aria-pressed")'), 'true');
+  const soundPressed=()=>evaluate("document.querySelector('#sound-toggle').getAttribute('aria-pressed')");
+  assert.equal(await soundPressed(),'false','The page must not claim working audio before the first gesture');
+  const firstSoundStart=await evaluate('performance.now()');
   await rollWithTouch(true);
+  const firstOutput=await measure(firstSoundStart);
+  assert.ok(firstOutput.peak>0.001 && firstOutput.maxWindowRms>0,'First throw must reach the final audio output');
+  assert.equal(await soundPressed(),'true');
   for(let retry=0; retry<4 && await evaluate("document.querySelector('.result-card').dataset.kind!=='valid'"); retry++) await rollWithTouch();
   assert.equal(await evaluate("document.querySelector('.result-card').dataset.kind"),'valid');
   await until(() => evaluate(`window.__cameraScale > ${fullViewScale * 1.13}`),'Valid result did not enlarge in WebGL',4);
@@ -203,7 +259,7 @@ try {
   const sound = await evaluate(`({contexts:__audioProbe.contexts.map(c=>c.state),resumeCalls:__audioProbe.resumeCalls,impacts:__audioProbe.starts.length,peak:Math.max(0,...__audioProbe.starts.map(s=>s.peak)),result:document.getElementById('result-title').textContent})`);
   assert.ok(sound.impacts > 0 && sound.peak > 0, 'Real audio buffers must be scheduled');
   assert.ok(sound.contexts.includes('running'), 'AudioContext must run following actual touch');
-  report.checks.touchAndAudio = sound;
+  report.checks.touchAndAudio = {...sound,firstOutput};
   await screenshot('chrome-touch-result-402x874.png');
   const surface=await box('#scene');
   await touch('touchStart',surface.x,surface.y);
@@ -214,18 +270,41 @@ try {
   assert.equal(await evaluate("document.querySelector('#release-height').textContent"),layout.fixedHeightLabel);
   report.checks.buttonAndHeight = { fixedHeightMm: DIMENSIONS_MM.holdHeight, result: await evaluate('document.getElementById("result-title").textContent') };
   await tap('.button-mode > summary');
-  await tap('.how-to > summary'); await tap('#save-audio');
-  await until(() => downloadEvents.some(event => event.method === 'Browser.downloadProgress' && event.params.state === 'completed'), 'WAV download did not complete');
-  const file = (await readdir(downloads)).find(name => name.endsWith('.wav'));
-  assert.ok(file, 'WAV file exists');
-  const wav = await readFile(join(downloads, file));
-  assert.equal(wav.toString('ascii', 0, 4), 'RIFF'); assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
-  assert.ok(wav.length > 44);
-  let peak = 0; for (let i = 44; i < wav.length; i += 2) peak = Math.max(peak, Math.abs(wav.readInt16LE(i)) / 32768);
-  assert.ok(peak > 0 && peak < 1, 'Downloaded WAV is audible and does not clip');
-  await copyFile(join(downloads, file), join(outputs, 'ブラウザ保存した投球音.wav'));
-  report.checks.download = { bytes: wav.length, sampleRate: wav.readUInt32LE(24), peak };
+  await evaluate('__audioProbe.contexts.at(-1).suspend().then(()=>true)');
+  await until(async()=>await soundPressed()==='false','A suspended audio context was still shown as working');
+  const suspendedLabel=await evaluate("document.querySelector('#sound-toggle').textContent");
+  await tap('#sound-toggle');
+  await until(async()=>await soundPressed()==='true','Tap failed to resume a suspended audio context');
   await tap('.how-to > summary');
+  const previewStart=await evaluate('performance.now()');
+  await tap('#sound-test');
+  await until(async()=>(await measure(previewStart)).bursts.length>=2,'Both test impacts must reach the final output',4);
+  await delay(180);
+  const previewOutput=await measure(previewStart);
+  assert.equal(previewOutput.bursts.length,2,'Expected two distinct test impacts');
+  const gap=previewOutput.bursts[1].startMs-previewOutput.bursts[0].startMs;
+  assert.ok(gap>180 && gap<460,`Unexpected test impact spacing ${gap} ms`);
+  report.checks.audioRecovery={suspendedLabel,previewOutput,
+    audioSessionType:await evaluate('navigator.audioSession?.type??null'),
+    testStatus:await evaluate("document.querySelector('#audio-status').textContent")};
+  await screenshot('audio-check-402x874.png');
+  assert.equal(await evaluate("document.querySelector('#save-audio')===null && !document.querySelector('.how-to').textContent.includes('WAV')"),true);
+  report.checks.noAudioDownloadControl=true;
+  await tap('.how-to > summary');
+  await tap('#sound-toggle');
+  assert.equal(await soundPressed(),'false');
+  await delay(180);
+  const muteStart=await evaluate('performance.now()');
+  await rollWithTouch();
+  const muted=await measure(muteStart);
+  assert.equal(muted.peak,0,'Muted throw leaked sound at the output');
+  await tap('#sound-toggle');
+  const resumedStart=await evaluate('performance.now()');
+  await rollWithTouch();
+  const resumed=await measure(resumedStart);
+  assert.ok(resumed.peak>0.001,'Re-enabled throw did not reach the final output');
+  report.checks.audioRecovery.mutedThrow=muted;
+  report.checks.audioRecovery.reenabledThrow=resumed;
   await evaluate('navigator.serviceWorker.ready.then(()=>true)');
   await until(() => evaluate('!!navigator.serviceWorker.controller'), 'Service worker did not control the app');
   report.checks.cacheNames = await evaluate('caches.keys()');
@@ -237,7 +316,8 @@ try {
   assert.equal(await evaluate('navigator.onLine'), false);
   await rollWithTouch();
   report.checks.offline = { canvas: true, throw: true, ...await evaluate(`({audioImpacts:__audioProbe.starts.length,contexts:__audioProbe.contexts.map(c=>({state:c.state,time:c.currentTime})),resumeCalls:__audioProbe.resumeCalls,soundLabel:document.getElementById('sound-toggle').textContent,result:document.getElementById('result-title').textContent})`) };
-  assert.ok(report.checks.offline.audioImpacts > 0);
+  report.checks.offline.output=await measure(0);
+  assert.ok(report.checks.offline.audioImpacts > 0 && report.checks.offline.output.peak>0.001);
   await screenshot('chrome-offline-402x874.png');
   await tap('.back-link');
   await until(() => evaluate('location.pathname.endsWith("index.html") && document.body.innerText.includes("会計")'), 'Offline settlement page did not open');

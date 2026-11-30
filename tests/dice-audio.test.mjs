@@ -141,3 +141,168 @@ test('audio resume is invoked synchronously by the user-gesture unlock call', ()
   assert.deepEqual(calls, ['resume']);
   audio.dispose(); simulation.dispose();
 });
+
+function playbackHarness() {
+  const simulation = createSimulation();
+  const contexts = [], sources = [], routes = [], states = [];
+  const audioSession = {
+    current: 'auto',
+    get type() { return this.current; },
+    set type(value) { this.current = value; routes.push(value); },
+  };
+  class TestContext {
+    state = 'suspended'; currentTime = 1; sampleRate = 24000; destination = {};
+    constructor() { contexts.push(this); }
+    change(state) { this.state = state; this.onstatechange?.(); }
+    resume() { this.change('running'); return Promise.resolve(); }
+    suspend() { this.change('suspended'); return Promise.resolve(); }
+    close() { this.change('closed'); return Promise.resolve(); }
+    createGain() { return { gain: { value: 1, setValueAtTime(value) { this.value = value; } }, connect() {} }; }
+    createBuffer(_channels, length, rate) {
+      return { length, sampleRate: rate, copyToChannel(data) { this.samples = data; } };
+    }
+    createBufferSource() {
+      const source = { connect() {}, disconnect(){}, stop() { this.stopped = true; },
+        start(when) { this.when = when; sources.push(this); } };
+      return source;
+    }
+  }
+  const audio = createDiceAudio(simulation, {
+    AudioContextClass: TestContext, navigatorObject: { audioSession }, onStateChange: state => states.push(state),
+  });
+  return { simulation, contexts, sources, routes, states, audioSession, audio,
+    dispose() { audio.dispose(); simulation.dispose(); } };
+}
+
+test('unlocking on a short tap or enabling sound stays on the default route until a roll begins', async () => {
+  const h = playbackHarness();
+  assert.equal(h.audio.getPlaybackState(), 'waiting');
+  assert.deepEqual(h.routes, []);
+  assert.equal(await h.audio.unlock(), true);
+  assert.equal(h.audio.getPlaybackState(), 'ready');
+  assert.deepEqual(h.routes, []);
+  h.audio.setMuted(true); h.audio.setMuted(false);
+  await h.audio.unlock();
+  assert.deepEqual(h.routes, []);
+  h.audio.begin();
+  assert.equal(h.audioSession.type, 'playback');
+  h.audio.pause();
+  assert.equal(h.audioSession.type, 'auto');
+  assert.equal(h.contexts[0].state, 'suspended');
+  await h.audio.syncClock();
+  assert.equal(h.audio.getPlaybackState(), 'ready');
+  assert.deepEqual(h.routes, ['playback','auto','playback']);
+  h.contexts[0].change('interrupted');
+  assert.equal(h.states.at(-1), 'waiting');
+  assert.equal(await h.audio.unlock(), true);
+  h.audio.setMuted(true);
+  assert.equal(h.audio.getPlaybackState(), 'muted');
+  assert.equal(h.audioSession.type, 'auto');
+  assert.equal(await h.audio.unlock(), false);
+  h.dispose();
+});
+
+test('a user-requested sound check plays both collision materials and leaves the previous recording alone', async () => {
+  const h = playbackHarness();
+  await h.audio.unlock();
+  const before = h.audio.exportWav();
+  const result = h.audio.preview();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(h.sources.map(s=>s.buffer.length),[2400,960]);
+  assert.ok(Math.abs(h.sources[1].when-h.sources[0].when-0.3)<0.001);
+  assert.ok(h.sources.every(s=>s.buffer.samples.some(x=>Math.abs(x)>0.025)));
+  assert.deepEqual(h.audio.exportWav(),before);
+  assert.equal(h.audio.canExport(),false);
+  h.sources.forEach(source=>source.onended());
+  assert.equal(await result,true);
+  assert.deepEqual(h.routes,['playback','auto']);
+  h.dispose();
+});
+
+test('muting during a pending check cancels its two sounds and pending status', async () => {
+  const h=playbackHarness();
+  const result=h.audio.preview();
+  h.audio.setMuted(true);
+  assert.equal(await result,false);
+  assert.equal(h.sources.length,0);
+  assert.equal(h.audioSession.type,'auto');
+  h.dispose();
+});
+
+test('a roll keeps recent impacts while the context is interrupted; stale impacts and stopped rolls stay silent', async () => {
+  const h=playbackHarness();
+  await h.audio.unlock();
+  h.audio.begin();
+  const [a,b]=h.simulation.dice;
+  const impact=()=>{a.dispatchEvent({type:'collide',body:b,contact:{getImpactVelocityAlongNormal:()=>3}});
+    h.simulation.world.dispatchEvent({type:'postStep'});};
+  h.contexts[0].change('interrupted');
+  impact();
+  assert.equal(h.sources.length,0);
+  h.contexts[0].change('running');
+  assert.equal(h.sources.length,1);
+  h.contexts[0].change('interrupted');
+  h.simulation.world.time+=2;
+  impact();
+  h.simulation.world.time+=4;
+  h.contexts[0].change('running');
+  assert.equal(h.sources.length,1);
+  h.contexts[0].change('interrupted');
+  impact(); h.audio.end(); h.contexts[0].change('running');
+  assert.equal(h.sources.length,1);
+  h.dispose();
+});
+
+test('a stuck resume times out, releases the system route and permits a fresh tap', async () => {
+  const h = playbackHarness();
+  await h.audio.unlock();
+  h.contexts[0].change('interrupted');
+  h.contexts[0].resume = () => new Promise(()=>{});
+  let watchdog;
+  try {
+    const status = await Promise.race([h.audio.unlock(), new Promise(resolve => {
+      watchdog = setTimeout(()=>resolve('stuck'), 2200);
+    })]);
+    assert.equal(status,false);
+    assert.equal(h.audioSession.type,'auto');
+    assert.equal(h.audio.getPlaybackState(),'waiting');
+    assert.equal(await h.audio.unlock(),true);
+  } finally { clearTimeout(watchdog); h.dispose(); }
+});
+
+test('a pending touch start cannot release the successful touch end output', async () => {
+  const h = playbackHarness();
+  await h.audio.unlock();
+  const ctx=h.contexts[0];
+  ctx.change('interrupted');
+  let finishFirst;
+  ctx.resume=()=>new Promise(resolve=>{finishFirst=resolve;});
+  const first=h.audio.unlock();
+  h.audio.begin();
+  ctx.resume=()=>{ctx.change('running');return Promise.resolve();};
+  assert.equal(await h.audio.unlock(),true);
+  finishFirst(); await first;
+  assert.equal(h.audioSession.type,'playback');
+  assert.equal(h.contexts.length,1);
+  h.dispose();
+});
+
+test('interruptions before or after settlement release focus without replaying queued impacts', async () => {
+  for (const timing of ['before','after','running-with-no-ended']) {
+    const h=playbackHarness();
+    await h.audio.unlock(); h.audio.begin();
+    const [a,b,c]=h.simulation.dice;
+    for(const [one,other] of [[a,b],[a,c],[b,c]])one.dispatchEvent({type:'collide',body:other,contact:{getImpactVelocityAlongNormal:()=>6}});
+    h.simulation.world.dispatchEvent({type:'postStep'});
+    assert.equal(h.sources.length,3);
+    if(timing==='before')h.contexts[0].change('interrupted');
+    h.audio.end();
+    if(timing==='after')h.contexts[0].change('interrupted');
+    if(timing==='running-with-no-ended')await new Promise(resolve=>setTimeout(resolve,400));
+    assert.equal(h.audioSession.type,'auto',timing);
+    assert.ok(h.sources.every(s=>s.stopped),timing);
+    h.contexts[0].change('running');
+    assert.equal(h.sources.length,3);
+    h.dispose();
+  }
+});

@@ -130,44 +130,214 @@ export function encodeWav(samples, sampleRate = 44100) {
   return bytes;
 }
 
-export function createDiceAudio(simulation, { AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext } = {}) {
-  let context = null, master = null, muted = false, origin = 0;
-  let lastEvents = [], lastDuration = 0;
+export function createDiceAudio(simulation, {
+  AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext,
+  navigatorObject = globalThis.navigator, onStateChange = () => {},
+} = {}) {
+  let context = null, master = null, muted = false, paused = false, disposed = false;
+  let rolling = false, origin = 0, previousState, previewId = 0, wakeId = 0;
+  let resumeOnActivation = false, tailTimer = null;
+  let lastEvents = [], lastDuration = 0, recordingRate = 44100, pending = [];
   const sources = new Set();
-  const stopSources = () => { for (const source of sources) { try { source.stop(); } catch { /* Already ended. */ } } sources.clear(); };
-  const observer = observeCollisions(simulation, { onImpact(event) {
-    if (!context || context.state !== 'running' || muted || sources.size >= 24) return;
+  let audioSession, previousType;
+  try { audioSession = navigatorObject?.audioSession; } catch { /* Optional API. */ }
+
+  function routePlayback(enable) {
+    if (!audioSession) return;
+    try {
+      if (enable) {
+        previousType ??= audioSession.type;
+        if (audioSession.type !== 'playback') audioSession.type = 'playback';
+      } else if (previousType !== undefined) {
+        if (audioSession.type === 'playback') audioSession.type = previousType;
+        previousType = undefined;
+      }
+    } catch { /* Web Audio also works without a selectable output category. */ }
+  }
+  function getPlaybackState() {
+    if (muted) return 'muted';
+    if (!AudioContextClass || disposed) return 'unavailable';
+    return !paused && !resumeOnActivation && context?.state === 'running' ? 'ready' : 'waiting';
+  }
+  function notify() {
+    const state = getPlaybackState();
+    if (state !== previousState) { previousState = state; onStateChange(state); }
+  }
+  function stopSources() {
+    clearTimeout(tailTimer); tailTimer = null;
+    previewId++;
+    pending = [];
+    for (const source of sources) { try { source.stop(); } catch { /* Already ended. */ } }
+    sources.clear();
+  }
+  function play(event, when, onEnded) {
+    if (getPlaybackState() !== 'ready' || sources.size >= 24) return false;
     const samples = synthesizeImpact(event, context.sampleRate);
     const buffer = context.createBuffer(1, samples.length, context.sampleRate);
     buffer.copyToChannel(samples, 0);
     const source = context.createBufferSource();
     source.buffer = buffer; source.connect(master); sources.add(source);
-    source.onended = () => { sources.delete(source); source.disconnect(); };
-    source.start(Math.max(context.currentTime + 0.002, origin + event.time));
+    source.onended = () => {
+      sources.delete(source); source.disconnect(); onEnded?.();
+      if (tailTimer !== null && !sources.size) {
+        clearTimeout(tailTimer); tailTimer = null; routePlayback(false);
+      }
+    };
+    source.start(Math.max(context.currentTime + 0.002, when));
+    return true;
+  }
+  const observer = observeCollisions(simulation, { onImpact(event) {
+    if (muted || paused || !context) return;
+    if (context.state !== 'running') {
+      // Never replay a burst of old impacts after an interruption.
+      pending = pending.filter(impact => event.time - impact.time <= 0.09).slice(-23);
+      pending.push(event);
+    } else play(event, origin + event.time);
   } });
+  function syncRunningClock() {
+    if (getPlaybackState() !== 'ready') return;
+    const now = observer.elapsed();
+    origin = context.currentTime + 0.025 - now;
+    const recent = pending;
+    pending = [];
+    if (!rolling) return;
+    for (const impact of recent) {
+      if (now - impact.time <= 0.09) play(impact, origin + impact.time);
+    }
+  }
+  function closeContext() {
+    if (!context) return;
+    context.onstatechange = null;
+    context.close().catch(() => {});
+    context = null; master = null;
+  }
+  function openContext() {
+    context = new AudioContextClass();
+    resumeOnActivation = false;
+    master = context.createGain(); master.gain.value = 1; master.connect(context.destination);
+    context.onstatechange = () => {
+      if (tailTimer !== null && context.state !== 'running') {
+        stopSources(); routePlayback(false);
+      }
+      syncRunningClock(); notify();
+    };
+  }
+  function suspendOutput() {
+    if (context && context.state !== 'closed') {
+      resumeOnActivation = true;
+      context.suspend().catch(() => {});
+    }
+  }
+  async function wake() {
+    const current = context, attempt = ++wakeId;
+    if (current.state !== 'running' || resumeOnActivation) {
+      resumeOnActivation = false;
+      // Start within the triggering gesture. A pending pointerdown resume must
+      // not prevent a fresh attempt on pointerup, where iOS grants activation.
+      let resumed;
+      try { resumed = await limit(current.resume().then(() => true), 1500); }
+      catch { resumed = false; }
+      if (current !== context) return false;
+      if (!resumed || current.state !== 'running') {
+        // Avoid leaving a stalled context holding media focus. A newer touch
+        // may already have recovered it while the earlier request was pending.
+        if (attempt === wakeId && !muted && !paused) { closeContext(); routePlayback(false); }
+        notify(); return false;
+      }
+      syncRunningClock();
+    }
+    notify();
+    return getPlaybackState() === 'ready';
+  }
+  function unlock() {
+    if (disposed || muted || !AudioContextClass) return Promise.resolve(false);
+    paused = false;
+    try {
+      // Permission can be granted on pointerdown even if the user never
+      // performs the long press. Take media focus only for actual sound.
+      if (rolling) routePlayback(true);
+      if (!context || context.state === 'closed') openContext();
+      return wake();
+    } catch { routePlayback(false); notify(); return Promise.resolve(false); }
+  }
+  function limit(promise, milliseconds) {
+    let timer;
+    return Promise.race([promise, new Promise(resolve => {
+      timer = setTimeout(() => resolve(false), milliseconds);
+    })]).finally(() => clearTimeout(timer));
+  }
+  async function preview() {
+    if (disposed || muted || rolling || !AudioContextClass) return false;
+    stopSources();
+    const id = previewId;
+    // Standalone Safari can show 'running' after a lock with a silent output.
+    // An explicit test reopens the graph and gives route changes distinct tasks.
+    const hadContext = Boolean(context);
+    if (hadContext) { routePlayback(false); closeContext(); }
+    paused = false;
+    try {
+      if (!hadContext) routePlayback(true);
+      openContext();
+      const ready = wake();
+      if (hadContext) await new Promise(resolve => setTimeout(resolve, 0));
+      if (id !== previewId || disposed) return false;
+      routePlayback(true);
+      if (!await ready || id !== previewId) return false;
+      const start = context.currentTime + 0.025;
+      const played = new Promise(resolve => {
+        const bowl = play({ material: 'ceramic', speed: 1.5, variant: 1 }, start);
+        const die = play({ material: 'dice', speed: 1.5, variant: 2 }, start + 0.3, () => resolve(true));
+        if (!bowl || !die) resolve(false);
+      });
+      const finished = await limit(played, 1600);
+      if (!finished && id === previewId) closeContext();
+      return finished && id === previewId && getPlaybackState() === 'ready';
+    } catch { return false; }
+    finally { if (id === previewId) routePlayback(false); notify(); }
+  }
   return {
-    // Call synchronously inside pointerdown/click so Safari preserves user activation.
-    unlock() {
-      if (!AudioContextClass) return;
-      try {
-        if (!context) {
-          context = new AudioContextClass(); master = context.createGain();
-          master.gain.value = muted ? 0 : 1; master.connect(context.destination);
-        }
-        if (context.state !== 'running') context.resume().catch(() => {});
-      } catch { /* Devices without audio can still play and export a WAV. */ }
+    unlock, preview, getPlaybackState,
+    begin() {
+      stopSources(); observer.start(); rolling = true;
+      if (context && !muted && !paused) routePlayback(true);
+      origin = context ? context.currentTime + 0.025 : 0;
     },
-    begin() { stopSources(); observer.start(); origin = context ? context.currentTime + 0.025 : 0; },
-    end() { lastEvents = observer.stop(); lastDuration = Math.max(observer.elapsed(), (lastEvents.at(-1)?.time || 0) + 0.2); },
-    pause: stopSources,
-    syncClock() { if (context) origin = context.currentTime + 0.025 - observer.elapsed(); },
-    setMuted(value) { muted = Boolean(value); if (master) master.gain.setValueAtTime(muted ? 0 : 1, context.currentTime); },
+    end() {
+      rolling = false; pending = []; lastEvents = observer.stop();
+      recordingRate = context?.sampleRate || 44100;
+      lastDuration = Math.max(observer.elapsed(), (lastEvents.at(-1)?.time || 0) + 0.2);
+      if (!sources.size || getPlaybackState() !== 'ready') {
+        stopSources(); routePlayback(false);
+      } else {
+        // Let an audible tail finish. A locked or stalled context can keep
+        // scheduled sources alive forever without delivering their ended events.
+        tailTimer = setTimeout(() => { stopSources(); routePlayback(false); }, 250);
+      }
+    },
+    pause() {
+      if (paused) return;
+      paused = true; stopSources(); routePlayback(false);
+      suspendOutput();
+      notify();
+    },
+    syncClock() {
+      paused = false;
+      if (!context || muted || disposed) return Promise.resolve(false);
+      if (rolling) routePlayback(true);
+      syncRunningClock();
+      return wake();
+    },
+    setMuted(value) {
+      muted = Boolean(value);
+      if (master) master.gain.setValueAtTime(muted ? 0 : 1, context.currentTime);
+      if (muted) { stopSources(); routePlayback(false); suspendOutput(); }
+      notify();
+    },
     isMuted: () => muted,
     canExport: () => lastEvents.length > 0,
     exportWav() {
-      const sampleRate = context?.sampleRate || 44100;
-      return encodeWav(mixImpactEvents(lastEvents, { sampleRate, duration: lastDuration }), sampleRate);
+      return encodeWav(mixImpactEvents(lastEvents, { sampleRate: recordingRate, duration: lastDuration }), recordingRate);
     },
-    dispose() { stopSources(); observer.dispose(); context?.close().catch(() => {}); },
+    dispose() { disposed = true; stopSources(); observer.dispose(); closeContext(); routePlayback(false); },
   };
 }
