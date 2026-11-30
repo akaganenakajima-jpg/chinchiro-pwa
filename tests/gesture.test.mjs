@@ -29,7 +29,7 @@ test('a held hand uses a fixed projection and cannot move because the camera mov
   camera.zoom=.5; camera.position.x=3; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   const after = project({clientX:260,clientY:270});
   assert.deepEqual(after,before);
-  assert.ok(Math.abs(after.y * METRES_PER_UNIT - 0.15) < 1e-10);
+  assert.ok(Math.abs(after.y * METRES_PER_UNIT - DIMENSIONS_MM.holdHeight / 1000) < 1e-10);
   assert.deepEqual(releaseVelocity([{...before,time:0},{...after,time:100}],100),{x:0,y:0,z:0});
 });
 
@@ -51,7 +51,7 @@ test('swipe spin follows the hand and stays zero for a quiet drop',()=>{
 });
 
 import { throwVelocity } from '../src/gesture.js';
-import { METRES_PER_UNIT } from '../src/dimensions.js';
+import { DIMENSIONS_MM, METRES_PER_UNIT } from '../src/dimensions.js';
 import { TIME_SCALE } from '../src/timing.js';
 test('ordinary input launches below 0.1 m/s while a deliberate flick requests about 2 m/s',()=>{
   const metresPerSecond = sceneVelocity => sceneVelocity * METRES_PER_UNIT * TIME_SCALE;

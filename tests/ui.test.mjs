@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import * as THREE from 'three';
 import { BOWL } from '../src/physics.js';
 import { MM_PER_UNIT, DIMENSIONS_MM } from '../src/dimensions.js';
+import { releaseSpin, releaseVelocity, throwVelocity } from '../src/gesture.js';
 
 const root = new URL('../', import.meta.url);
 test('game is self-contained and provides a non-WebGL fallback', async () => {
@@ -23,16 +24,16 @@ test('throw controls and result are usable without a pointer', async () => {
   assert.match(html, /name="viewport"[^>]*viewport-fit=cover/);
 });
 
-test('drop height is one labelled 10–20 cm bar in 0.5 cm steps, initially 15 cm', async () => {
-  const html = await readFile(new URL('dice.html', root), 'utf8');
-  assert.match(html, /<fieldset[^>]*id="height-controls"/);
-  assert.match(html, /<label[^>]*for="drop-height"[^>]*>内底からの高さ<\/label>/);
-  assert.match(html, /<input[^>]*id="drop-height"[^>]*type="range"[^>]*min="100"[^>]*max="200"[^>]*value="150"[^>]*step="5"/);
-  assert.match(html, /<output[^>]*id="height-label"[^>]*for="drop-height"/);
-  assert.doesNotMatch(html, /type="radio"/);
+test('both game pages show a fixed release height and expose only strength and direction sliders', async () => {
+  for (const page of ['dice.html','preview/dice.html']) {
+    const html=await readFile(new URL(page,root),'utf8');
+    assert.match(html, /id="release-height"/);
+    assert.deepEqual([...html.matchAll(/<input id="([^"]+)" type="range"/g)].map(m=>m[1]), ['strength','direction']);
+    assert.doesNotMatch(html,/height-picker|drop-height|height-controls/);
+  }
 });
 
-async function loadUi(height) {
+async function loadUi() {
   const elements = new Map();
   const makeElement = () => ({
     disabled: false, value: '35', textContent: '', dataset: {}, style: {},
@@ -52,13 +53,12 @@ async function loadUi(height) {
     showResult(kind) { this.mode = kind; this.active = kind === 'valid'; },
     update(_delta, immediate) { this.updates++; if (immediate) this.active = false; return this.active; }, resize() { this.active = false; } };
   const media = { matches: false, addEventListener(_event, handler) { this.onchange = handler; } };
-  element('drop-height').value = String(height);
   const context = {
     THREE, BOWL, MM_PER_UNIT, DIMENSIONS_MM, performance: { now: () => 1000 },
     matchMedia: () => media,
     document: {
       getElementById: element,
-      querySelector: selector => selector.includes(':checked') ? { value: String(height) } : element('result-card'),
+      querySelector: () => element('result-card'),
       body: makeElement(), hidden: false, createElement: makeElement,
       addEventListener(name, callback) { docHandlers[name] = callback; },
     },
@@ -69,32 +69,36 @@ async function loadUi(height) {
     cancelAnimationFrame: id => frames.delete(id),
     createSceneFraming: () => () => {},
     createCameraDirector: () => director,
-    releaseSpin: () => ({ x: 0, y: 0, z: 0 }),
+    releaseSpin, releaseVelocity, throwVelocity,
     createHandProjector: (_camera, _rect, y) => { projections.push(y); return () => new THREE.Vector3(0, y, 0); },
     simulationStub: { dice: [], isHeld: () => false, roll: options => { launches.push(options); return false; }, grab: options => { holds.push(options); return true; }, moveHeld: () => false },
   };
   const source = (await readFile(new URL('src/dice.js', root), 'utf8'))
     .replace(/^import .*;\r?\n/gm, '')
-    .replace(/updateControls\(\);\s*(?:updateHeight\(\);\s*)?init\(\);\s*$/, '');
-  runInNewContext(`${source}\nsimulation = simulationStub; camera = new THREE.OrthographicCamera(-4.2,4.2,4.2,-4.2,.1,60); cameraDirector = createCameraDirector(); renderer = {render(){},setSize(){}}; globalThis.actions = { throwDice, bindGestures, makeBowl, finish, frame, beginRolling, resize, updateHeight, setAudio: value => { diceAudio = value; } }; scene = new THREE.Scene(); globalThis.testScene = scene;`, context);
+    .replace(/updateControls\(\);\s*init\(\);\s*$/, '');
+  runInNewContext(`${source}\nsimulation = simulationStub; camera = new THREE.OrthographicCamera(-4.2,4.2,4.2,-4.2,.1,60); cameraDirector = createCameraDirector(); renderer = {render(){},setSize(){}}; globalThis.actions = { throwDice, bindGestures, makeBowl, finish, frame, beginRolling, resize, setAudio: value => { diceAudio = value; } }; scene = new THREE.Scene(); globalThis.testScene = scene;`, context);
   return { context, element, launches, holds, projections, timers, frames, docHandlers, windowHandlers, director, media };
 }
 
-test('touch and button launches use the same chosen physical height', async () => {
-  for (let millimetres = 100; millimetres <= 200; millimetres += 5) {
-    const ui = await loadUi(millimetres);
-    ui.context.actions.throwDice();
-    assert.equal(ui.launches[0].height, millimetres / MM_PER_UNIT);
-    ui.context.actions.bindGestures();
-    ui.element('scene').handlers.pointerdown({ isPrimary: true, button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
-    ui.timers[0]();
-    assert.equal(ui.holds[0].position.y, millimetres / MM_PER_UNIT);
-    assert.equal(ui.projections[0], millimetres / MM_PER_UNIT);
-    assert.equal(ui.element('height-controls').disabled, true, 'height must remain fixed while holding');
-    ui.context.actions.updateHeight();
-    assert.equal(ui.element('height-label').value, `${millimetres / 10} cm`);
-    assert.equal(ui.element('drop-height')['aria-valuetext'], `${millimetres / 10}センチメートル`);
-  }
+test('button, long press, drag and release keep the fixed physical height', async () => {
+  const ui=await loadUi();
+  const fixedHeight=DIMENSIONS_MM.holdHeight / MM_PER_UNIT;
+  assert.equal(ui.element('release-height').textContent, `${DIMENSIONS_MM.holdHeight / 10} cm`);
+  ui.context.actions.throwDice();
+  assert.equal(ui.launches[0].height,fixedHeight);
+  ui.context.actions.bindGestures();
+  const pointer={isPrimary:true,button:0,pointerId:1,clientX:100,clientY:100,preventDefault(){}};
+  ui.element('scene').handlers.pointerdown(pointer);
+  ui.timers[0]();
+  assert.equal(ui.holds[0].position.y,fixedHeight);
+  assert.equal(ui.projections[0],fixedHeight);
+  const moved=[];
+  ui.context.simulationStub.isHeld=()=>true;
+  ui.context.simulationStub.moveHeld=({position})=>{moved.push(position);return false;};
+  ui.context.simulationStub.release=()=>true;
+  ui.element('scene').handlers.pointermove({...pointer,clientX:140});
+  ui.element('scene').handlers.pointerup({...pointer,clientX:175});
+  assert.deepEqual(moved.map(p=>p.y),[fixedHeight,fixedHeight]);
 });
 
 test('the game locks page magnification while leaving single-finger controls available', async () => {
@@ -118,7 +122,7 @@ test('the game locks page magnification while leaving single-finger controls ava
 });
 
 test('result camera animates after physics stops and resumes after hidden/page cache', async () => {
-  const ui = await loadUi(150);
+  const ui = await loadUi();
   ui.context.actions.finish({ kind: 'valid', values: [1, 1, 2], label: '2の目', roleIndex: 7 });
   assert.equal(ui.director.active, true);
   ui.context.actions.frame(1000);
@@ -135,7 +139,7 @@ test('result camera animates after physics stops and resumes after hidden/page c
 });
 
 test('next throw, completed hold, resize, and invalid results exit the result zoom safely', async () => {
-  const ui = await loadUi(200);
+  const ui = await loadUi();
   ui.director.showResult('valid');
   ui.context.actions.beginRolling();
   assert.equal(ui.director.active, false);
@@ -148,12 +152,12 @@ test('next throw, completed hold, resize, and invalid results exit the result zo
   ui.element('scene').handlers.pointerdown({ isPrimary: true, button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
   ui.timers[0]();
   assert.equal(ui.director.mode, 'holding');
-  assert.equal(ui.projections[0], 200 / MM_PER_UNIT);
+  assert.equal(ui.projections[0], BOWL.holdHeight);
 });
 
 test('cancelling, resizing, or hiding a held result starts a safe drop without a stuck camera', async () => {
   for (const trigger of ['pointercancel', 'resize', 'visibilitychange']) {
-    const ui = await loadUi(200);
+    const ui = await loadUi();
     let held = false;
     const releases = [];
     const grab = ui.context.simulationStub.grab;
@@ -174,7 +178,7 @@ test('cancelling, resizing, or hiding a held result starts a safe drop without a
 });
 
 test('cancelling before long-press completion leaves the result camera intact', async () => {
-  const ui = await loadUi(150);
+  const ui = await loadUi();
   ui.director.showResult('valid');
   ui.context.actions.bindGestures();
   ui.element('scene').handlers.pointerdown({ isPrimary: true, button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
@@ -186,7 +190,7 @@ test('cancelling before long-press completion leaves the result camera intact', 
 });
 
 test('black bowl rendering respects physical outer dimensions and touches the table', async () => {
-  const ui = await loadUi(125);
+  const ui = await loadUi();
   ui.context.actions.makeBowl();
   let lowest = Infinity, highest = -Infinity, widest = 0;
   ui.context.testScene.updateMatrixWorld(true);
@@ -206,7 +210,7 @@ test('black bowl rendering respects physical outer dimensions and touches the ta
 });
 
 test('touch release also unlocks audio on browsers that activate only at pointerup', async () => {
-  const ui = await loadUi(125);
+  const ui = await loadUi();
   let unlocks = 0;
   ui.context.actions.setAudio({ unlock: () => { unlocks++; } });
   ui.context.actions.bindGestures();

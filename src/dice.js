@@ -5,14 +5,13 @@ import { createCameraDirector } from './camera.js';
 import { releaseVelocity, createHandProjector, releaseSpin, throwVelocity } from './gesture.js';
 import { advanceSimulation } from './timing.js';
 import { MAX_SWIPE_SPEED } from './launch.js';
-import { MM_PER_UNIT, DIMENSIONS_MM } from './dimensions.js';
+import { DIMENSIONS_MM } from './dimensions.js';
 import { createDiceAudio } from './dice-audio.js';
 
 const $ = id => document.getElementById(id);
 const button = $('throw');
 const strength = $('strength');
 const direction = $('direction');
-const heightControls = $('height-controls');
 const resultCard = document.querySelector('.result-card');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let simulation;
@@ -34,19 +33,6 @@ let pointerPosition = null;
 let gestureSamples = [];
 let projectHand = null;
 const marker = $('hand-marker');
-
-function selectedHeight() {
-  const millimetres = Number($('drop-height').value);
-  const { minHoldHeight, maxHoldHeight, holdHeightStep } = DIMENSIONS_MM;
-  return Number.isFinite(millimetres) && millimetres >= minHoldHeight && millimetres <= maxHoldHeight &&
-    (millimetres - minHoldHeight) % holdHeightStep === 0 ? millimetres / MM_PER_UNIT : BOWL.holdHeight;
-}
-
-function updateHeight() {
-  const centimetres = Math.round(selectedHeight() * MM_PER_UNIT * 10) / 100;
-  $('height-label').value = `${centimetres} cm`;
-  $('drop-height').setAttribute('aria-valuetext', `${centimetres}センチメートル`);
-}
 
 function updateControls() {
   const power = Number(strength.value);
@@ -191,7 +177,7 @@ function finish(result) {
   running = false;
   cameraDirector?.showResult(result.kind);
   document.body.classList.remove('rolling');
-  strength.disabled = direction.disabled = heightControls.disabled = false;
+  strength.disabled = direction.disabled = false;
   button.disabled = false;
   $('throw-label').textContent = 'もう一度振る';
   $('phase').textContent = result.kind === 'valid' ? '出目が決まりました' : '振り直せます';
@@ -246,7 +232,7 @@ function beginRolling() {
   running = true;
   lastTime = 0;
   throwCount += 1;
-  button.disabled = strength.disabled = direction.disabled = heightControls.disabled = true;
+  button.disabled = strength.disabled = direction.disabled = true;
   document.body.classList.add('rolling');
   $('throw-label').textContent = 'ころがっています…';
   $('phase').textContent = 'サイコロが止まるまで…';
@@ -266,7 +252,7 @@ function beginRolling() {
 function throwDice() {
   if (running || !simulation || simulation.isHeld()) return;
   diceAudio?.unlock();
-  if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180, height: selectedHeight() })) return;
+  if (!simulation.roll({ strength: Number(strength.value) / 100, direction: Number(direction.value) * Math.PI / 180, height: BOWL.holdHeight })) return;
   beginRolling();
 }
 
@@ -343,8 +329,8 @@ function bindGestures() {
       if (activePointer === null || running) return;
       cancelAnimationFrame(frameId);
       frameId = 0;
-      cameraDirector.prepareHold(selectedHeight());
-      projectHand = createHandProjector(camera, surface.getBoundingClientRect(), selectedHeight());
+      cameraDirector.prepareHold(BOWL.holdHeight);
+      projectHand = createHandProjector(camera, surface.getBoundingClientRect(), BOWL.holdHeight);
       const position = positionUnderPointer(pointerPosition);
       if (!position || !simulation.grab({ position })) { endGesture(true); return; }
       gestureSamples = [];
@@ -352,7 +338,7 @@ function bindGestures() {
       marker.classList.add('held');
       marker.classList.remove('pending');
       document.body.classList.add('holding');
-      button.disabled = strength.disabled = direction.disabled = heightControls.disabled = true;
+      button.disabled = strength.disabled = direction.disabled = true;
       $('phase').textContent = 'つかんでいます';
       $('scene-hint').textContent = '押したまま手を動かして、離す。';
       $('result-title').textContent = '器の中で位置を調整';
@@ -462,7 +448,6 @@ function init() {
 
 strength.addEventListener('input', updateControls);
 direction.addEventListener('input', updateControls);
-$('drop-height').addEventListener('input', updateHeight);
 reduceMotion.addEventListener?.('change', () => {
   if (reduceMotion.matches && cameraDirector?.isAnimating()) {
     cameraDirector.update(0, true);
@@ -509,6 +494,6 @@ window.addEventListener('pageshow', () => {
     frameId = requestAnimationFrame(frame);
   }
 });
+$('release-height').textContent = `${DIMENSIONS_MM.holdHeight / 10} cm`;
 updateControls();
-updateHeight();
 init();

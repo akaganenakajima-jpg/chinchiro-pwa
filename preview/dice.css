@@ -8,12 +8,8 @@ html, body { touch-action: pan-x pan-y; }
 #hand-marker svg{position:absolute;inset:-2px;width:64px;height:64px;transform:rotate(-90deg);pointer-events:none}#hand-marker circle{fill:none;stroke:#ffe7a0;stroke-width:3;stroke-dasharray:183;stroke-dashoffset:183}#hand-marker.pending circle{animation:grip-progress .22s linear forwards}#hand-marker.held svg{display:none}@keyframes grip-progress{to{stroke-dashoffset:0}}
 .table-scene{height:clamp(260px,39dvh,352px);background:#a5a5a3;box-shadow:0 8px 24px #00000012,inset 0 0 0 1px #ffffff20}
 .scene-hint{left:16px;right:16px;bottom:10px;width:max-content;max-width:calc(100% - 32px);margin:auto;padding:5px 10px;border-radius:12px;background:#232727d9;color:#fff;text-shadow:none}
-.height-picker{border:0;padding:0;margin:12px 0 0;min-width:0}
-.height-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;font-weight:600}
-.height-title output{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.height-picker:disabled{opacity:.55}
-.height-picker:disabled label{cursor:default}
-@media(max-height:760px){.table-scene{height:clamp(220px,34dvh,280px)}.height-picker{margin-top:8px}}
+.release-height{margin:8px 2px 0;font-size:12px;color:var(--muted)}.release-height span{font-variant-numeric:tabular-nums}
+@media(max-height:760px){.table-scene{height:clamp(220px,34dvh,280px)}}
 @media(prefers-reduced-motion:reduce){#hand-marker.pending circle{animation:none;stroke-dashoffset:0}}
 .sound-toggle{justify-self:end;min-width:64px;min-height:44px;border:1px solid #ffffff55;border-radius:12px;background:#ffffff12;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
 .sound-toggle[aria-pressed=false]{background:transparent;color:#ffffffb3}

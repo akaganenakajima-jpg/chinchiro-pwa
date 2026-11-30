@@ -4,6 +4,8 @@ import { mkdir, readFile, writeFile, copyFile, readdir, rm } from 'node:fs/promi
 import { dirname, resolve, join, sep, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { DIMENSIONS_MM } from '../src/dimensions.js';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const target = process.argv[2] || 'http://127.0.0.1:8766/dice.html';
 const outputs = resolve(process.argv[3] || resolve(root, '../../outputs'));
@@ -79,7 +81,7 @@ const rollWithTouch = async (verifyZoom=false) => {
   const p = await box('#scene');
   await touch('touchStart', p.x, p.y);
   await delay(300);
-  assert.equal(await evaluate('document.body.classList.contains("holding") && document.getElementById("height-controls").disabled'), true);
+  assert.equal(await evaluate('document.body.classList.contains("holding") && document.getElementById("throw").disabled'), true);
   const markerBefore = await evaluate('document.getElementById("hand-marker").style.cssText');
   await touch('touchMove', p.x + 24, p.y + 8);
   assert.notEqual(await evaluate('document.getElementById("hand-marker").style.cssText'), markerBefore, 'Holding follows the finger');
@@ -150,7 +152,7 @@ try {
     assert.equal(new URL(target).hostname,'127.0.0.1');
     await until(()=>evaluate('!!navigator.serviceWorker.controller'),'Legacy worker did not take control');
     const previousCaches=await evaluate('caches.keys()');
-    assert.ok(previousCaches.some(name=>name.includes('v4.3.0-final')));
+    assert.ok(previousCaches.some(name=>name.includes('v4.4.0-final')));
     const installingDocument=await evaluate('__documentId');
     await send('Page.reload',{ignoreCache:false});
     await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(installingDocument)} && document.readyState==='complete' && !!navigator.serviceWorker.controller`),'A returning visit did not open under the legacy worker');
@@ -159,21 +161,24 @@ try {
     const response=await fetch(new URL('/__activate_test_release',target),{method:'POST'});
     assert.equal(response.status,204);
     await evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)').catch(()=>{});
-    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && document.querySelector('meta[name="viewport"]')?.content.includes('maximum-scale=1')`),'The legacy client did not update its viewport');
+    await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && !!document.getElementById('release-height')`),'The legacy client did not update to fixed height');
     const nextCaches=await evaluate('caches.keys()');
-    assert.ok(nextCaches.some(name=>name.includes('v4.4.0-final')));
-    assert.ok(!nextCaches.some(name=>name.includes('v4.3.0-final')));
+    assert.ok(nextCaches.some(name=>name.includes('v4.4.1-final')));
+    assert.ok(!nextCaches.some(name=>name.includes('v4.4.0-final')));
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("chinchiro")).p[2].name'),'保存確認');
     report.checks.cacheUpgrade={previousCaches,nextCaches,persistedName:true,automaticReload:true};
   }
   await until(() => evaluate('document.readyState==="complete" && !!document.querySelector("#scene canvas") && !document.getElementById("throw").disabled'), '3D app did not become ready');
   const layout = await evaluate(`({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth,
-    selected:document.querySelector('input[type="range"][min="100"][max="200"]')?.value,
+    fixedHeightLabel:document.querySelector('#release-height')?.textContent,
+    sliders:[...document.querySelectorAll('input[type="range"]')].map(e=>e.id),
     scene:{width:document.getElementById('scene').clientWidth,height:document.getElementById('scene').clientHeight},
     header:document.querySelector('.game-header').getBoundingClientRect().bottom,
     footer:document.querySelector('.game-footer').getBoundingClientRect().top,
     controlsBottom:document.querySelector('.how-to').getBoundingClientRect().bottom})`);
-  assert.equal(layout.width, 402); assert.equal(layout.height, 874); assert.equal(layout.dpr, 1); assert.equal(layout.overflow, false); assert.equal(layout.selected, '150', 'Height slider defaults to 15 cm');
+  assert.equal(layout.width, 402); assert.equal(layout.height, 874); assert.equal(layout.dpr, 1); assert.equal(layout.overflow, false);
+  assert.equal(layout.fixedHeightLabel,`${DIMENSIONS_MM.holdHeight / 10} cm`);
+  assert.deepEqual(layout.sliders,['strength','direction']);
   assert.ok(layout.controlsBottom <= layout.footer, 'Footer does not cover controls');
   report.checks.layout = layout;
   const fullViewScale = await evaluate('window.__cameraScale');
@@ -205,14 +210,9 @@ try {
   await until(() => evaluate("document.body.classList.contains('holding')"),'A new hold after the close-up did not start');
   assert.ok(await evaluate('window.__cameraScale') < resultScale, 'A new hold restores an overview');
   await touch('touchEnd'); await settled();
-  const slider='input[type="range"][min="100"][max="200"]';
-  const adjust=await box(slider);
-  await touch('touchStart',adjust.x,adjust.y);
-  await touch('touchMove',adjust.x+adjust.width/2-1,adjust.y);
-  await touch('touchEnd');
-  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(slider)}).value`), '200');
   await tap('.button-mode > summary'); await tap('#throw'); await settled();
-  report.checks.buttonAndHeight = { heightMm: 200, result: await evaluate('document.getElementById("result-title").textContent') };
+  assert.equal(await evaluate("document.querySelector('#release-height').textContent"),layout.fixedHeightLabel);
+  report.checks.buttonAndHeight = { fixedHeightMm: DIMENSIONS_MM.holdHeight, result: await evaluate('document.getElementById("result-title").textContent') };
   await tap('.button-mode > summary');
   await tap('.how-to > summary'); await tap('#save-audio');
   await until(() => downloadEvents.some(event => event.method === 'Browser.downloadProgress' && event.params.state === 'completed'), 'WAV download did not complete');

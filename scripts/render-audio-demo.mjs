@@ -3,12 +3,12 @@ import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSimulation } from '../src/physics.js';
 import { observeCollisions, mixImpactEvents, encodeWav } from '../src/dice-audio.js';
-import { MM_PER_UNIT } from '../src/dimensions.js';
+import { DIMENSIONS_MM, MM_PER_UNIT } from '../src/dimensions.js';
 import { TIME_SCALE, POST_IMPACT_TIME_SCALE } from '../src/timing.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
-const output = process.argv[2] ? resolve(process.argv[2]) : resolve(root, `../../outputs/v${version}/audio-v${version}-15cm-throw.wav`);
+const output = process.argv[2] ? resolve(process.argv[2]) : resolve(root, `../../outputs/v${version}/audio-v${version}-${DIMENSIONS_MM.holdHeight / 10}cm-throw.wav`);
 let seed = 20261130;
 const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
 const simulation = createSimulation({ random });

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOWL, FACE_VALUES, classifyDice, readTopFace, createSimulation } from '../src/physics.js';
 import { launchForPower } from '../src/launch.js';
+import { DIMENSIONS_MM, toSceneUnits } from '../src/dimensions.js';
 
 function seeded(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -61,9 +62,28 @@ test('the bowl loses more normal energy in fast impacts while ordinary drops sta
     sim.dispose();
     return contact.restitution;
   }
-  const [ordinary, brisk, fast] = [9, 12, 16].map(floorRestitutionAt);
+  const [ordinary, tallDrop, brisk, fast] = [9, 11.2, 12, 16].map(floorRestitutionAt);
   assert.equal(ordinary, BOWL.floorRestitution);
+  assert.ok(tallDrop <= 0.55, `high fall retained excessive restitution: ${tallDrop}`);
   assert.ok(ordinary > brisk && brisk > fast && fast > 0);
+});
+
+test('the rebound of a flat face is independent of penetration at impact detection', () => {
+  function rebound(depth) {
+    const sim = createSimulation();
+    const die = sim.dice[1];
+    const speed = 9.9;
+    die.position.set(0, sim.bowl.diceSize / 2 - depth, 0);
+    die.velocity.set(0, -speed, 0);
+    die.wakeUp();
+    sim.world.step(1 / 120);
+    const result = die.velocity.y / speed;
+    sim.dispose();
+    return result;
+  }
+  const shallow = rebound(0.0001), deep = rebound(0.065);
+  assert.ok(shallow > 0.4 && deep > 0.4);
+  assert.ok(Math.abs(deep - shallow) < 0.05, `effective rebounds ${shallow}, ${deep}`);
 });
 
 test('sub-millimetre contact jitter settles based on a stable pose window', () => {
@@ -389,7 +409,7 @@ test('outward hand positions are constrained before release and invalid inputs r
 });
 
 test('minimum and default hand heights provide a real gravity-powered tumble', () => {
-  assert.ok(Math.abs(BOWL.holdHeight * 15 / 0.55 - 150) < 1e-10);
+  assert.equal(BOWL.holdHeight, toSceneUnits(DIMENSIONS_MM.holdHeight));
   assert.ok(Math.abs(BOWL.minHoldHeight * 15 / 0.55 - 100) < 1e-10);
   const sim = createSimulation({ random: seeded(5) });
   sim.grab();
@@ -452,7 +472,7 @@ test('physical dimensions include wall and bottom thickness, with shared 10–20
   sim.dispose();
 });
 
-test('all 21 selectable heights enter without contact for maximum outward flicks in eight directions', () => {
+test('all 21 comparison heights allow entry before contact for maximum outward flicks in eight directions', () => {
   for (let heightMM = 100; heightMM <= 200; heightMM += 5) for (let directionIndex = 0; directionIndex < 8; directionIndex++) {
     const direction = directionIndex * Math.PI / 4;
     const sim = createSimulation({ random: seeded(heightMM + directionIndex) });
@@ -520,7 +540,7 @@ test('hand-opening spin fades smoothly to zero and leaves strong trajectories un
 test('a stationary release makes at least three quarters of a turn in the air at 15 cm', () => {
   for (const seed of [17, 31, 85, 127]) {
     const sim = createSimulation({ random: seeded(seed) });
-    sim.grab();
+    sim.grab({ position: { x: 0, y: toSceneUnits(150), z: 0 } });
     sim.release();
     const rotation = [0, 0, 0];
     for (let step = 0; step < 300; step++) {

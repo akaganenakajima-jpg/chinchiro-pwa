@@ -11,7 +11,7 @@ export const BOWL = Object.freeze({
   wallThickness: toSceneUnits(MM.wallThickness), segments: 48, tableY: -toSceneUnits(MM.bottomThickness),
   holdHeight: toSceneUnits(MM.holdHeight), minHoldHeight: toSceneUnits(MM.minHoldHeight),
   maxHoldHeight: toSceneUnits(MM.maxHoldHeight),
-  restitution: 0.49, floorRestitution: 0.65, fastImpactRestitution: 0.44,
+  restitution: 0.49, floorRestitution: 0.65, mediumImpactRestitution: 0.52, fastImpactRestitution: 0.49,
   friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
   linearDamping: 0.12, angularDamping: 0.03, torsionStaticRatio: 2.2,
   openingSpin: 7.0,
@@ -25,6 +25,10 @@ const NORMALS = [
 export const FIXED_STEP = 1 / 120;
 const MAX_ROLL_SECONDS = 14;
 const STABLE_SECONDS = 0.7;
+function smoothTransition(value, start, end) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
 // Each grip opens around a different local axis. Transforming with the held
 // orientation models release torque without choosing or changing an outcome.
 const OPENING_AXES = [
@@ -49,19 +53,31 @@ class BowlContactSolver extends CANNON.GSSolver {
     floorContacts.clear();
     for (const contact of world.contacts) {
       const { bi, bj, ni } = contact;
+      const closingSpeed = contact.getImpactVelocityAlongNormal();
       const onFloor = bi === floor || bj === floor;
       if (onFloor || bi === walls || bj === walls) {
         const die = bi === floor || bi === walls ? bj : bi;
         // Faster normal impacts dissipate more energy. Oblique, grazing hits
         // use the same material curve as a vertical fall at the same normal speed.
         const speed = Math.abs(die.velocity.dot(ni));
-        const t = Math.max(0, Math.min(1, (speed - 10) / 4));
         const usual = onFloor ? bowl.floorRestitution : bowl.restitution;
-        contact.restitution = usual + (Math.min(usual, bowl.fastImpactRestitution) - usual) * t * t * (3 - 2 * t);
-        if (onFloor && Math.abs(ni.y) > 0.99) floorContacts.set(die, (floorContacts.get(die) || 0) + 1);
+        const middle = Math.min(usual, bowl.mediumImpactRestitution);
+        const fast = Math.min(middle, bowl.fastImpactRestitution);
+        contact.restitution = usual
+          + (middle - usual) * smoothTransition(speed, 9.8, 11.2)
+          + (fast - middle) * smoothTransition(speed, 14.5, 16);
+        if (onFloor && Math.abs(ni.y) > 0.99) {
+          floorContacts.set(die, (floorContacts.get(die) || 0) + 1);
+          // At first impact, use the velocity-level impulse. A position
+          // correction proportional to one tick of penetration would otherwise
+          // add rebound speed according to the frame on which contact began.
+          const impulse = smoothTransition(closingSpeed, 0.7, 2);
+          contact.a *= 1 - impulse;
+          contact.b += (1 - contact.b) * impulse;
+        }
       }
       // Resting contacts do not repeatedly bounce on minor solver corrections.
-      if (Math.abs(contact.getImpactVelocityAlongNormal()) < 0.7) contact.restitution = 0;
+      if (Math.abs(closingSpeed) < 0.7) contact.restitution = 0;
     }
     for (const friction of world.frictionEquations) {
       const die = friction.bi === floor ? friction.bj : friction.bj === floor ? friction.bi : null;
