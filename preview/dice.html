@@ -8,14 +8,14 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon.png">
   <link rel="stylesheet" href="./dice.css">
-  <title>操作確認版 2 · チンチロ</title>
+  <title>サイコロを振る · チンチロ</title>
 </head>
 <body>
   <div class="game-shell">
     <header class="game-header">
       <a class="back-link" href="./index.html" aria-label="割り勘に戻る"><span aria-hidden="true">‹</span> 割り勘</a>
       <h1>チンチロ</h1>
-      <span class="header-mark" style="font-size:11px">操作確認版 2</span>
+      <span class="header-mark" style="font-size:12px">実寸確認版</span>
     </header>
     <main>
       <div class="scene-heading"><span id="phase">長押しでつかむ</span><span id="throw-count">3つのサイコロ</span></div>
@@ -25,6 +25,14 @@
         <div class="scene-hint" id="scene-hint">器を長押しして、つかむ。</div>
         <div id="scene-error" hidden role="alert">3D画面を表示できませんでした。Safariなどの新しいブラウザで開き直してください。<a href="./index.html">割り勘に戻る</a></div>
       </section>
+      <fieldset class="height-picker" id="height-controls">
+        <legend>内底からの高さ</legend>
+        <div class="height-options">
+          <label for="height-100"><input id="height-100" type="radio" name="drop-height" value="100"><span>10 <small>cm</small></span></label>
+          <label for="height-125"><input id="height-125" type="radio" name="drop-height" value="125" checked><span>12.5 <small>cm</small><small class="height-default">標準</small></span></label>
+          <label for="height-150"><input id="height-150" type="radio" name="drop-height" value="150"><span>15 <small>cm</small></span></label>
+        </div>
+      </fieldset>
       <section class="result-card" aria-live="polite" aria-atomic="true">
         <div class="face-list" id="faces" aria-label="出目はまだありません"><span>—</span><span>—</span><span>—</span></div>
         <div class="result-copy"><h2 id="result-title">つかんで、離そう</h2><p id="result-detail">手を動かすと、落とす場所も変わります。</p></div>
@@ -41,7 +49,7 @@
           <div class="scale-labels" aria-hidden="true"><span>左</span><span>右</span></div>
         </div>
       </section><button id="throw" type="button" disabled><span aria-hidden="true">⚄</span> <span id="throw-label">準備中…</span></button></details>
-      <details class="how-to"><summary>遊び方と「しょんべん」</summary><p>器を長押しすると3つのサイコロをつかめます。押したまま器の中で手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ勢いを付けて投げられます。</p><p>3つとも一度器に入り、ぶつかった反動で外にこぼれると「しょんべん」。斜めに止まって出目が読めないときは振り直してください。結果は割り勘ページで各参加者に入力できます。しょんべんの負担倍率は設定していません。</p></details>
+      <details class="how-to"><summary>遊び方と「しょんべん」</summary><p>器を長押しすると3つのサイコロをつかめます。押したまま器の中で手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ勢いを付けて投げられます。</p><p>高さは器の内底からサイコロの中心まで。長押しでもボタンでも、選んだ高さから振ります。</p><p>3つとも一度器に入り、ぶつかった反動で外にこぼれると「しょんべん」。斜めに止まって出目が読めないときは振り直してください。結果は割り勘ページで各参加者に入力できます。しょんべんの負担倍率は設定していません。</p></details>
     </main>
     <footer class="game-footer"><div class="gesture-guide"><span>長押しでつかむ</span><span aria-hidden="true">→</span><span>動かす</span><span aria-hidden="true">→</span><span>離す</span></div><p>手を止めて離すと落下。スワイプして離すと投げられます。</p></footer>
   </div>

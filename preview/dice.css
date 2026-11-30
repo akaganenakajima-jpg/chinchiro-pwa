@@ -3,3 +3,19 @@
 /* Direct manipulation is the primary input; button controls remain keyboard-accessible. */
 #scene{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}.holding #scene{cursor:grabbing}#hand-marker{position:absolute;width:64px;height:64px;transform:translate(-50%,-50%);border:2px solid #f6e6aeaa;border-radius:50%;background:#fff6cb16;pointer-events:none;display:grid;place-items:center;box-shadow:0 0 0 6px #fff6cb10;z-index:2}#hand-marker[hidden]{display:none}#hand-marker span{font-size:26px;opacity:0}#hand-marker.held{border-color:#ffe7a0;background:#fff7dc28}#hand-marker.held span{opacity:1}.button-mode{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:0 12px}.button-mode>summary{font-size:13px;font-weight:600;min-height:48px;align-content:center;cursor:pointer}.button-mode .controls{margin:0 0 16px}.button-mode #throw{margin-bottom:12px}.gesture-guide{display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px;font-weight:600;min-height:28px}.game-footer{padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.table-scene{height:clamp(260px,44dvh,400px)}@media(max-height:760px){.table-scene{height:clamp(230px,40dvh,320px)}}
 #hand-marker svg{position:absolute;inset:-2px;width:64px;height:64px;transform:rotate(-90deg);pointer-events:none}#hand-marker circle{fill:none;stroke:#ffe7a0;stroke-width:3;stroke-dasharray:183;stroke-dashoffset:183}#hand-marker.pending circle{animation:grip-progress .22s linear forwards}#hand-marker.held svg{display:none}@keyframes grip-progress{to{stroke-dashoffset:0}}
+.table-scene{height:clamp(260px,39dvh,352px);background:#a5a5a3;box-shadow:0 8px 24px #00000012,inset 0 0 0 1px #ffffff20}
+.scene-hint{left:16px;right:16px;bottom:10px;width:max-content;max-width:calc(100% - 32px);margin:auto;padding:5px 10px;border-radius:12px;background:#232727d9;color:#fff;text-shadow:none}
+.height-picker{border:0;padding:0;margin:12px 0 0;min-width:0}
+.height-picker legend{padding:0;margin:0 0 4px;font-size:12px;font-weight:600}
+.height-options{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:12px}
+.height-options label{position:relative;flex:1;min-width:0;cursor:pointer}
+.height-options input{position:absolute;width:1px;height:1px;opacity:0;margin:0}
+.height-options span{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border-radius:8px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.height-options small{font-size:11px;font-weight:400}
+.height-options .height-default{font-size:10px;margin-left:2px}
+.height-options input:checked+span{background:var(--paper);box-shadow:0 1px 4px #00000012}
+.height-options input:focus-visible+span{outline:3px solid #66a895;outline-offset:1px}
+.height-picker:disabled{opacity:.55}
+.height-picker:disabled label{cursor:default}
+@media(max-height:760px){.table-scene{height:clamp(220px,34dvh,280px)}.height-picker{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){#hand-marker.pending circle{animation:none;stroke-dashoffset:0}}
