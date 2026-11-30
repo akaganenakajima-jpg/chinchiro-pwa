@@ -286,7 +286,7 @@ test('release preserves displayed position and orientation; zero velocity drops 
     assert.deepEqual({ ...body.position }, positions[i]);
     assert.deepEqual({ ...body.quaternion }, orientations[i]);
     assert.equal(body.velocity.length(), 0);
-    assert.equal(body.angularVelocity.length(), 0);
+    assert.ok(body.angularVelocity.length() > 0 && body.angularVelocity.length() <= 2.4 + 1e-10);
   });
   sim.step(1 / 120);
   sim.dice.forEach((body, i) => {
@@ -306,7 +306,8 @@ test('release uses swipe velocity and spin without rerandomizing or teleporting'
   sim.release({ velocity: { x: 0.2, y: 0, z: -0.1 }, angularVelocity: { x: 3, y: -2, z: 1 } });
   sim.dice.forEach(body => {
     assert.deepEqual({ ...body.velocity }, { x: 0.2, y: 0, z: -0.1 });
-    assert.deepEqual({ ...body.angularVelocity }, { x: 3, y: -2, z: 1 });
+    const opening = body.angularVelocity.vsub({ x: 3, y: -2, z: 1 });
+    assert.ok(Math.abs(opening.length() - 2.4) < 1e-10);
   });
   assert.deepEqual({ ...sim.dice[1].position }, position);
   sim.step(1 / 120);
@@ -351,7 +352,7 @@ test('outward hand positions are constrained before release and invalid inputs r
 });
 
 test('minimum and default hand heights provide a real gravity-powered tumble', () => {
-  assert.ok(Math.abs(BOWL.holdHeight * 15 / 0.55 - 125) < 1e-10);
+  assert.ok(Math.abs(BOWL.holdHeight * 15 / 0.55 - 150) < 1e-10);
   assert.ok(Math.abs(BOWL.minHoldHeight * 15 / 0.55 - 100) < 1e-10);
   const sim = createSimulation({ random: seeded(5) });
   sim.grab();
@@ -361,7 +362,7 @@ test('minimum and default hand heights provide a real gravity-powered tumble', (
   sim.release();
   sim.dice.forEach(body => {
     assert.equal(body.velocity.length(), 0);
-    assert.equal(body.angularVelocity.length(), 0);
+    assert.ok(Math.abs(body.angularVelocity.length() - 2.4) < 1e-10);
   });
   sim.dispose();
 });
@@ -386,11 +387,11 @@ test('button throws use the same launch and pose as an equivalent hand release',
   }
 });
 
-test('physical dimensions include wall and bottom thickness, with shared 10–15 cm hand limits', () => {
+test('physical dimensions include wall and bottom thickness, with shared 10–20 cm hand limits', () => {
   const mm = units => units * 15 / 0.55;
   assert.ok(Math.abs(mm(2 * (BOWL.topRadius + BOWL.wallThickness)) - 175) < 1e-10);
   assert.ok(Math.abs(mm(BOWL.height - BOWL.tableY) - 90) < 1e-10);
-  for (const heightMM of [100, 125, 150]) {
+  for (let heightMM = 100; heightMM <= 200; heightMM += 5) {
     const height = heightMM * 0.55 / 15;
     const button = createSimulation({ random: seeded(37) });
     const hand = createSimulation({ random: seeded(37) });
@@ -410,11 +411,76 @@ test('physical dimensions include wall and bottom thickness, with shared 10–15
   const sim = createSimulation();
   sim.grab();
   sim.moveHeld({ position: { x: 0, y: 999, z: 0 } });
-  assert.ok(Math.abs(mm(sim.dice[1].position.y) - 150) < 1e-10);
+  assert.ok(Math.abs(mm(sim.dice[1].position.y) - 200) < 1e-10);
   sim.dispose();
 });
 
-test('24 seeded gentle drops acquire substantial rotation only after collisions', () => {
+test('all 21 selectable heights enter without contact for maximum outward flicks in eight directions', () => {
+  for (let heightMM = 100; heightMM <= 200; heightMM += 5) for (let directionIndex = 0; directionIndex < 8; directionIndex++) {
+    const direction = directionIndex * Math.PI / 4;
+    const sim = createSimulation({ random: seeded(heightMM + directionIndex) });
+    const position = { x: Math.sin(direction) * sim.bowl.safeHandRadius,
+      y: heightMM * 0.55 / 15, z: -Math.cos(direction) * sim.bowl.safeHandRadius };
+    sim.grab();
+    sim.moveHeld({ position });
+    assert.ok(Math.abs(sim.dice[1].position.y - position.y) < 1e-10);
+    sim.release(launchForPower({ strength: 1, direction }));
+    for (let step = 0; step < 600 && !sim.getDiagnostics().entered.every(Boolean); step++) sim.step(1 / 120);
+    assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+    assert.equal(sim.getDiagnostics().contactBeforeAllEntered, false);
+    assert.equal(sim.getDiagnostics().escapedBeforeEntry, false);
+    sim.dispose();
+  }
+});
+
+test('opening the hand adds deterministic pose-based spin without changing translation or sampling randomness', () => {
+  let calls = 0;
+  const random = seeded(85);
+  const sim = createSimulation({ random: () => { calls++; return random(); } });
+  sim.grab();
+  const expectedPoses = sim.dice.map(body => ({ p: { ...body.position }, q: { ...body.quaternion } }));
+  const callsBeforeRelease = calls;
+  sim.release();
+  assert.equal(calls, callsBeforeRelease);
+  sim.dice.forEach((body, i) => {
+    assert.deepEqual({ ...body.position }, expectedPoses[i].p);
+    assert.deepEqual({ ...body.quaternion }, expectedPoses[i].q);
+    assert.equal(body.velocity.length(), 0);
+    assert.ok(Math.abs(body.angularVelocity.length() - 2.4) < 1e-10);
+  });
+  assert.ok(sim.dice[0].angularVelocity.vsub(sim.dice[1].angularVelocity).length() > 0.1);
+  assert.ok(sim.dice[1].angularVelocity.vsub(sim.dice[2].angularVelocity).length() > 0.1);
+  sim.dispose();
+});
+
+test('hand-opening spin fades smoothly to zero and leaves strong trajectories unchanged', () => {
+  const magnitude = fraction => {
+    const sim = createSimulation({ random: seeded(23) });
+    sim.grab(); sim.release({ velocity: { x: 12 * fraction, y: 0, z: 0 } });
+    const value = sim.dice[0].angularVelocity.length();
+    sim.dispose(); return value;
+  };
+  assert.ok(Math.abs(magnitude(0) - 2.4) < 1e-10);
+  assert.ok(Math.abs(magnitude(0.2) - magnitude(0.2001)) < 1e-5);
+  assert.ok(magnitude(0.35) > 0 && magnitude(0.35) < 2.4);
+  assert.ok(Math.abs(magnitude(0.4999) - magnitude(0.5)) < 1e-5);
+  assert.equal(magnitude(0.5), 0);
+  for (let seed = 1; seed <= 12; seed++) {
+    const current = createSimulation({ random: seeded(seed) });
+    const previous = createSimulation({ random: seeded(seed), config: { openingSpin: 0 } });
+    current.roll({ strength: 1, direction: seed });
+    previous.roll({ strength: 1, direction: seed });
+    current.dice.forEach((body, i) => {
+      assert.deepEqual(body.velocity, previous.dice[i].velocity);
+      assert.deepEqual(body.angularVelocity, previous.dice[i].angularVelocity);
+    });
+    assert.deepEqual(finish(current), finish(previous));
+    assert.deepEqual(current.getDiagnostics(), previous.getDiagnostics());
+    current.dispose(); previous.dispose();
+  }
+});
+
+test('24 seeded gentle drops acquire substantial total rotation', () => {
   const turns = [], durations = [];
   for (let seed = 1; seed <= 24; seed++) {
     const sim = createSimulation({ random: seeded(seed) });

@@ -10,8 +10,9 @@ export const BOWL = Object.freeze({
   wallThickness: toSceneUnits(MM.wallThickness), segments: 48, tableY: -toSceneUnits(MM.bottomThickness),
   holdHeight: toSceneUnits(MM.holdHeight), minHoldHeight: toSceneUnits(MM.minHoldHeight),
   maxHoldHeight: toSceneUnits(MM.maxHoldHeight),
-  restitution: 0.55, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
+  restitution: 0.49, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
   linearDamping: 0.12, angularDamping: 0.16,
+  openingSpin: 2.4,
 });
 export const FACE_VALUES = Object.freeze([1, 6, 2, 5, 3, 4]);
 const NORMALS = [
@@ -22,6 +23,13 @@ const NORMALS = [
 export const FIXED_STEP = 1 / 120;
 const MAX_ROLL_SECONDS = 14;
 const STABLE_SECONDS = 0.7;
+// Each grip opens around a different local axis. Transforming with the held
+// orientation models release torque without choosing or changing an outcome.
+const OPENING_AXES = [
+  new CANNON.Vec3(1, 0.6, 0.25).unit(),
+  new CANNON.Vec3(-0.4, 1, 0.35).unit(),
+  new CANNON.Vec3(0.3, -0.5, 1).unit(),
+];
 
 export function classifyDice(values) {
   if (!Array.isArray(values) || values.length !== 3 || values.some(v => !Number.isInteger(v) || v < 1 || v > 6)) {
@@ -75,6 +83,7 @@ function wallSegment(index, bowl) {
 export function createSimulation({ random = Math.random, config = {} } = {}) {
   const settings = { ...BOWL, ...config };
   if (Object.values(settings).some(value => !Number.isFinite(value)) || settings.diceSize <= 0 ||
+    settings.openingSpin < 0 || settings.openingSpin > 6 ||
     settings.bottomRadius <= settings.diceSize * 3 || settings.topRadius <= settings.bottomRadius ||
     settings.height <= settings.diceSize * 2 || !Number.isInteger(settings.segments) || settings.segments < 12) {
     throw new RangeError('Invalid physical bowl configuration');
@@ -267,12 +276,20 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     }
     const launchVelocity = { x: requested.x * scale, y: requested.y, z: requested.z * scale };
     diagnostics.releaseVelocity = launchVelocity;
-    dice.forEach(body => {
+    const requestedSpin = new CANNON.Vec3(...['x', 'y', 'z'].map(axis => finiteClamp(angularVelocity?.[axis], 0, -25, 25)));
+    const effort = Math.max(Math.hypot(requested.x, requested.z) / 12, -requested.y / 12, requestedSpin.length() / 21.6);
+    const fade = Math.max(0, Math.min(1, (effort - 0.2) / 0.3));
+    const openingMagnitude = bowl.openingSpin * (1 - fade * fade * (3 - 2 * fade));
+    dice.forEach((body, index) => {
       body.type = CANNON.Body.DYNAMIC;
       body.updateMassProperties();
       body.wakeUp();
       body.velocity.set(launchVelocity.x, launchVelocity.y, launchVelocity.z);
-      body.angularVelocity.set(...['x', 'y', 'z'].map(axis => finiteClamp(angularVelocity?.[axis], 0, -25, 25)));
+      body.angularVelocity.copy(requestedSpin);
+      if (openingMagnitude > 0) {
+        const opening = body.quaternion.vmult(OPENING_AXES[index]).scale(openingMagnitude);
+        body.angularVelocity.vadd(opening, body.angularVelocity);
+      }
       body.force.setZero(); body.torque.setZero();
       // Releasing changes only velocities, never the pose already shown in the hand.
       synchronizePose(body);
