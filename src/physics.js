@@ -1,9 +1,13 @@
 import * as CANNON from 'cannon-es';
+import { launchForPower } from './launch.js';
 
 // Metres are scaled to the scene. Both renderer and collision geometry use these values.
 export const BOWL = Object.freeze({
-  bottomRadius: 2.1, topRadius: 2.8, height: 1, diceSize: 0.55,
+  bottomRadius: 2.3, topRadius: 3.2, height: 2.3, diceSize: 0.55,
   wallThickness: 0.18, segments: 48, tableY: -0.2,
+  holdHeight: 4.8, minHoldHeight: 4.8,
+  restitution: 0.4, friction: 0.22, diceRestitution: 0.3, diceFriction: 0.28,
+  linearDamping: 0.12, angularDamping: 0.16,
 });
 export const FACE_VALUES = Object.freeze([1, 6, 2, 5, 3, 4]);
 const NORMALS = [
@@ -13,6 +17,7 @@ const NORMALS = [
 ];
 const FIXED_STEP = 1 / 120;
 const MAX_ROLL_SECONDS = 14;
+const STABLE_SECONDS = 0.7;
 
 export function classifyDice(values) {
   if (!Array.isArray(values) || values.length !== 3 || values.some(v => !Number.isInteger(v) || v < 1 || v > 6)) {
@@ -30,17 +35,19 @@ export function classifyDice(values) {
 export function readTopFace(quaternion) {
   const q = new CANNON.Quaternion(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
   let best = -Infinity;
+  let second = -Infinity;
   let value = null;
   NORMALS.forEach((normal, i) => {
     const up = q.vmult(normal).y;
-    if (up > best) { best = up; value = FACE_VALUES[i]; }
+    if (up > best) { second = best; best = up; value = FACE_VALUES[i]; }
+    else if (up > second) second = up;
   });
   // A die resting on an edge or a bowl wall is not silently snapped to a face.
-  return best >= 0.97 ? value : null;
+  return best >= 0.78 && best - second >= 0.18 ? value : null;
 }
 
-function wallSegment(index) {
-  const { bottomRadius: r0, topRadius: r1, height, wallThickness: thickness, segments } = BOWL;
+function wallSegment(index, bowl) {
+  const { bottomRadius: r0, topRadius: r1, height, wallThickness: thickness, segments } = bowl;
   const a = index * 2 * Math.PI / segments;
   const b = (index + 1) * 2 * Math.PI / segments;
   const point = (radius, y, angle) => new CANNON.Vec3(radius * Math.cos(angle), y, radius * Math.sin(angle));
@@ -61,38 +68,52 @@ function wallSegment(index) {
   return { shape: new CANNON.ConvexPolyhedron({ vertices, faces }), offset: center };
 }
 
-export function createSimulation({ random = Math.random } = {}) {
+export function createSimulation({ random = Math.random, config = {} } = {}) {
+  const settings = { ...BOWL, ...config };
+  if (Object.values(settings).some(value => !Number.isFinite(value)) || settings.diceSize <= 0 ||
+    settings.bottomRadius <= settings.diceSize * 3 || settings.topRadius <= settings.bottomRadius ||
+    settings.height <= settings.diceSize * 2 || !Number.isInteger(settings.segments) || settings.segments < 12) {
+    throw new RangeError('Invalid physical bowl configuration');
+  }
+  const boundingRadius = Math.sqrt(3) * settings.diceSize / 2;
+  const diceSpacing = 2 * boundingRadius + 0.08;
+  const safeFloorRadius = settings.bottomRadius - boundingRadius - 0.08;
+  settings.safeHandRadius = safeFloorRadius - diceSpacing;
+  if (settings.safeHandRadius <= 0) throw new RangeError('The bowl is too small to hold three separated dice');
+  settings.minHoldHeight = Math.max(settings.minHoldHeight, settings.height + boundingRadius + 0.15);
+  settings.holdHeight = Math.max(settings.holdHeight, settings.minHoldHeight);
+  const bowl = Object.freeze(settings);
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0), allowSleep: true });
   world.solver.iterations = 20;
   world.solver.tolerance = 0.00001;
   const ceramic = new CANNON.Material('ceramic');
   const ivory = new CANNON.Material('dice');
   const wood = new CANNON.Material('table');
-  world.addContactMaterial(new CANNON.ContactMaterial(ivory, ceramic, { friction: 0.32, restitution: 0.36 }));
-  world.addContactMaterial(new CANNON.ContactMaterial(ivory, ivory, { friction: 0.28, restitution: 0.3 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(ivory, ceramic, { friction: bowl.friction, restitution: bowl.restitution }));
+  world.addContactMaterial(new CANNON.ContactMaterial(ivory, ivory, { friction: bowl.diceFriction, restitution: bowl.diceRestitution }));
   world.addContactMaterial(new CANNON.ContactMaterial(ivory, wood, { friction: 0.48, restitution: 0.2 }));
 
   const table = new CANNON.Body({ mass: 0, material: wood, shape: new CANNON.Plane() });
   table.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-  table.position.y = BOWL.tableY;
+  table.position.y = bowl.tableY;
   world.addBody(table);
   const bottom = new CANNON.Body({ mass: 0, material: ceramic });
-  bottom.addShape(new CANNON.Cylinder(BOWL.bottomRadius + 0.03, BOWL.bottomRadius + 0.03, 0.12, BOWL.segments));
+  bottom.addShape(new CANNON.Cylinder(bowl.bottomRadius + 0.03, bowl.bottomRadius + 0.03, 0.12, bowl.segments));
   bottom.position.y = -0.06;
   world.addBody(bottom);
   const walls = new CANNON.Body({ mass: 0, material: ceramic });
-  for (let i = 0; i < BOWL.segments; i++) {
-    const { shape, offset } = wallSegment(i);
+  for (let i = 0; i < bowl.segments; i++) {
+    const { shape, offset } = wallSegment(i, bowl);
     walls.addShape(shape, offset);
   }
   world.addBody(walls);
 
-  const half = BOWL.diceSize / 2;
+  const half = bowl.diceSize / 2;
   const dice = Array.from({ length: 3 }, (_, i) => {
     const body = new CANNON.Body({
       mass: 0.02, material: ivory,
       shape: new CANNON.Box(new CANNON.Vec3(half, half, half)),
-      linearDamping: 0.12, angularDamping: 0.16,
+      linearDamping: bowl.linearDamping, angularDamping: bowl.angularDamping,
       allowSleep: true, sleepSpeedLimit: 0.09, sleepTimeLimit: 0.65,
     });
     body.position.set((i - 1) * 0.8, half, 0);
@@ -107,7 +128,31 @@ export function createSimulation({ random = Math.random } = {}) {
   let result = null;
   let escaped = false;
   let stable = 0;
-  let heldPosition = { x: 0, y: 2.4, z: 0 };
+  let settleAnchors = null;
+  let heldPosition = { x: 0, y: bowl.holdHeight, z: 0 };
+  let diagnostics;
+  function resetDiagnostics() {
+    diagnostics = { entered: [false, false, false], contactsDice: 0, contactsBowl: 0,
+      escapedBeforeEntry: false, contactBeforeAllEntered: false, rotationTotal: [0, 0, 0], rebounds: 0, exitEvents: [],
+      dieContactsDice: [0, 0, 0], dieContactsBowl: [0, 0, 0], releaseVelocity: { x: 0, y: 0, z: 0 } };
+  }
+  resetDiagnostics();
+  dice.forEach((body, index) => body.addEventListener('collide', ({ body: other }) => {
+    if (!running) return;
+    if (!diagnostics.entered.every(Boolean)) diagnostics.contactBeforeAllEntered = true;
+    if (dice.includes(other)) { diagnostics.contactsDice++; diagnostics.dieContactsDice[index]++; }
+    if (other === bottom || other === walls) { diagnostics.contactsBowl++; diagnostics.dieContactsBowl[index]++; }
+  }));
+
+  function recordEscape(index) {
+    escaped = true;
+    if (diagnostics.exitEvents.some(event => event.die === index)) return;
+    const allEntered = diagnostics.entered.every(Boolean);
+    if (!allEntered) diagnostics.escapedBeforeEntry = true;
+    diagnostics.exitEvents.push({ die: index, elapsed, allEntered, entered: [...diagnostics.entered],
+      contactsDice: diagnostics.contactsDice, contactsBowl: diagnostics.contactsBowl,
+      dieContactsDice: diagnostics.dieContactsDice[index], dieContactsBowl: diagnostics.dieContactsBowl[index] });
+  }
 
   const finiteClamp = (value, fallback, min, max) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
 
@@ -130,23 +175,30 @@ export function createSimulation({ random = Math.random } = {}) {
   function moveHeld({ position = heldPosition } = {}) {
     if (!held) return false;
     heldPosition = {
-      x: finiteClamp(position?.x, heldPosition.x, -5, 5),
-      y: finiteClamp(position?.y, heldPosition.y, 1.55, 4.5),
-      z: finiteClamp(position?.z, heldPosition.z, -5, 5),
+      x: finiteClamp(position?.x, heldPosition.x, -bowl.safeHandRadius, bowl.safeHandRadius),
+      y: finiteClamp(position?.y, heldPosition.y, bowl.minHoldHeight, Math.max(4.5, bowl.holdHeight)),
+      z: finiteClamp(position?.z, heldPosition.z, -bowl.safeHandRadius, bowl.safeHandRadius),
     };
+    const radius = Math.hypot(heldPosition.x, heldPosition.z);
+    if (radius > bowl.safeHandRadius) {
+      heldPosition.x *= bowl.safeHandRadius / radius;
+      heldPosition.z *= bowl.safeHandRadius / radius;
+    }
     dice.forEach((body, i) => {
       // A one-metre separation exceeds the cube diagonal in every orientation.
-      body.position.set(heldPosition.x + i - 1, heldPosition.y, heldPosition.z);
+      body.position.set(heldPosition.x + (i - 1) * diceSpacing, heldPosition.y, heldPosition.z);
       synchronizePose(body);
     });
     return true;
   }
 
-  function grab({ position = { x: 0, y: 2.4, z: 0 } } = {}) {
+  function grab({ position = { x: 0, y: bowl.holdHeight, z: 0 } } = {}) {
     if (running || held) return false;
     held = true;
     result = null;
     elapsed = 0; accumulator = 0; stable = 0; escaped = false;
+    settleAnchors = null;
+    resetDiagnostics();
     dice.forEach(body => {
       body.type = CANNON.Body.KINEMATIC;
       body.updateMassProperties();
@@ -164,11 +216,53 @@ export function createSimulation({ random = Math.random } = {}) {
     held = false;
     running = true;
     elapsed = 0; accumulator = 0; stable = 0; escaped = false; result = null;
+    settleAnchors = null;
+    resetDiagnostics();
+    const requested = {
+      x: finiteClamp(velocity?.x, 0, -12, 12),
+      y: finiteClamp(velocity?.y, 0, -12, 0),
+      z: finiteClamp(velocity?.z, 0, -12, 12),
+    };
+    // Limit only the approach to full entry, not the later floor landing.
+    // Predict the same free-flight steps as Cannon: damping, gravity, position.
+    // All dice start at one height and retain the same translation until contact.
+    const entryY = bowl.height - boundingRadius - 0.05;
+    const damping = Math.pow(1 - bowl.linearDamping, FIXED_STEP);
+    let predictedY = dice[0].position.y, verticalSpeed = requested.y;
+    let horizontalFactor = 1, travel = 0;
+    while (predictedY > entryY) {
+      horizontalFactor *= damping;
+      travel += horizontalFactor * FIXED_STEP;
+      verticalSpeed = verticalSpeed * damping - 9.81 * FIXED_STEP;
+      predictedY += verticalSpeed * FIXED_STEP;
+    }
+    // The actual wall is a polygonal frustum: use its inscribed radius, not
+    // the vertex radius. The sphere-to-slope clearance is R * sqrt(1 + k²).
+    const apothem = Math.cos(Math.PI / bowl.segments);
+    const slope = (bowl.topRadius - bowl.bottomRadius) / bowl.height * apothem;
+    const sphereClearance = boundingRadius * Math.sqrt(1 + slope * slope) + 0.08;
+    const inside = (x, y, z) => Math.hypot(x, z) + sphereClearance <= bowl.bottomRadius * apothem + slope * y;
+    // Along free flight, radius - slope*y is convex in horizontal travel:
+    // horizontal positions are linear; gravity makes y concave. Thus the
+    // endpoints bound the entire approach, including the portion above the rim.
+    // After release no correction forces or position changes are applied.
+    const fits = scale => dice.every(body =>
+      inside(body.position.x, body.position.y, body.position.z) &&
+      inside(body.position.x + requested.x * scale * travel, predictedY,
+        body.position.z + requested.z * scale * travel));
+    let scale = 1;
+    if (!fits(1)) {
+      let low = 0, high = 1;
+      for (let i = 0; i < 32; i++) { const mid = (low + high) / 2; if (fits(mid)) low = mid; else high = mid; }
+      scale = low;
+    }
+    const launchVelocity = { x: requested.x * scale, y: requested.y, z: requested.z * scale };
+    diagnostics.releaseVelocity = launchVelocity;
     dice.forEach(body => {
       body.type = CANNON.Body.DYNAMIC;
       body.updateMassProperties();
       body.wakeUp();
-      body.velocity.set(...['x', 'y', 'z'].map(axis => finiteClamp(velocity?.[axis], 0, -12, 12)));
+      body.velocity.set(launchVelocity.x, launchVelocity.y, launchVelocity.z);
       body.angularVelocity.set(...['x', 'y', 'z'].map(axis => finiteClamp(angularVelocity?.[axis], 0, -25, 25)));
       body.force.setZero(); body.torque.setZero();
       // Releasing changes only velocities, never the pose already shown in the hand.
@@ -179,21 +273,8 @@ export function createSimulation({ random = Math.random } = {}) {
 
   function roll({ strength = 0.3, direction = 0 } = {}) {
     if (running || held) return false;
-    const power = Number.isFinite(strength) ? Math.max(0, Math.min(1, strength)) : 0.3;
-    const angle = Number.isFinite(direction) ? direction : 0;
-    running = true; elapsed = 0; accumulator = 0; result = null; escaped = false; stable = 0;
-    dice.forEach((body, i) => {
-      body.wakeUp();
-      // More than a full diagonal apart: random orientations cannot begin interpenetrating.
-      body.position.set((i - 1) * 1, 1.55 + i * 0.15, 1.05 + (random() - 0.5) * 0.12);
-      randomOrientation(body);
-      const speed = 0.8 + power * power * 10;
-      body.velocity.set(Math.sin(angle) * speed + (random() - 0.5) * 0.4, 0.5 + power * 2, -Math.cos(angle) * speed);
-      body.angularVelocity.set((random() - 0.5) * 22, (random() - 0.5) * 22, (random() - 0.5) * 22);
-      body.force.setZero(); body.torque.setZero();
-      synchronizePose(body);
-    });
-    return true;
+    grab();
+    return release(launchForPower({ strength, direction }));
   }
 
   function resolve() {
@@ -201,9 +282,9 @@ export function createSimulation({ random = Math.random } = {}) {
     const values = dice.map(body => readTopFace(body.quaternion));
     // A die may come to rest beside the wall before its centre passes the
     // in-flight full-clearance threshold. It is outside the bowl nonetheless.
-    escaped ||= dice.some(body => Math.hypot(body.position.x, body.position.z) > BOWL.topRadius);
+    dice.forEach((body, i) => { if (Math.hypot(body.position.x, body.position.z) > bowl.topRadius) recordEscape(i); });
     if (escaped) result = { kind: 'shonben', values, label: 'しょんべん', roleIndex: null };
-    else if (values.some(value => value === null) || stable < 0.5) result = { kind: 'cocked', values, label: '判定できません', roleIndex: null };
+    else if (values.some(value => value === null) || stable < STABLE_SECONDS) result = { kind: 'cocked', values, label: '判定できません', roleIndex: null };
     else result = { kind: 'valid', values, ...classifyDice(values) };
     running = false;
   }
@@ -212,19 +293,40 @@ export function createSimulation({ random = Math.random } = {}) {
     if (!running || !Number.isFinite(seconds) || seconds <= 0) return;
     accumulator += Math.min(seconds, 0.1);
     while (accumulator + Number.EPSILON >= FIXED_STEP && running) {
+      const previousVertical = dice.map(body => body.velocity.y);
       world.step(FIXED_STEP);
       accumulator -= FIXED_STEP;
       elapsed += FIXED_STEP;
-      for (const body of dice) {
-        if (Math.hypot(body.position.x, body.position.z) > BOWL.topRadius + BOWL.wallThickness + half || body.position.y < -1) escaped = true;
+      dice.forEach((body, i) => {
+        if (body.position.y + boundingRadius <= bowl.height &&
+          Math.hypot(body.position.x, body.position.z) + boundingRadius <= bowl.topRadius) diagnostics.entered[i] = true;
+        diagnostics.rotationTotal[i] += body.angularVelocity.length() * FIXED_STEP;
+        if (previousVertical[i] < -0.6 && body.velocity.y > 0.6) diagnostics.rebounds++;
+      });
+      dice.forEach((body, i) => {
+        if (Math.hypot(body.position.x, body.position.z) > bowl.topRadius + bowl.wallThickness + boundingRadius || body.position.y < -1) recordEscape(i);
+      });
+      // Judge the whole stable window against a fixed pose, not tiny movement
+      // between adjacent frames. This tolerates solver contact jitter without
+      // accepting slow continuous sliding/rotation or forcing a body to sleep.
+      const poseStable = settleAnchors && dice.every((body, i) => {
+        const anchor = settleAnchors[i];
+        const q = body.quaternion, a = anchor.quaternion;
+        const dot = Math.abs(q.x * a.x + q.y * a.y + q.z * a.z + q.w * a.w);
+        return body.position.distanceSquared(anchor.position) <= 0.015 ** 2 && dot >= Math.cos(0.025 / 2);
+      });
+      if (poseStable) stable += FIXED_STEP;
+      else {
+        stable = 0;
+        settleAnchors = dice.map(body => ({ position: body.position.clone(), quaternion: body.quaternion.clone() }));
       }
-      const resting = dice.every(body => body.velocity.lengthSquared() < 0.0081 && body.angularVelocity.lengthSquared() < 0.0081);
-      stable = resting ? stable + FIXED_STEP : 0;
-      if (elapsed > 0.75 && (stable >= 0.7 || elapsed >= MAX_ROLL_SECONDS)) resolve();
+      if (elapsed > 0.75 && (stable >= STABLE_SECONDS || elapsed >= MAX_ROLL_SECONDS)) resolve();
     }
   }
   return {
-    world, dice, roll, step, grab, moveHeld, release,
+    world, dice, bowl, roll, step, grab, moveHeld, release,
+    getDiagnostics: () => ({ ...diagnostics, elapsed, stableSeconds: stable, entered: [...diagnostics.entered], rotationTotal: [...diagnostics.rotationTotal],
+      exitEvents: diagnostics.exitEvents.map(event => ({ ...event, entered: [...event.entered] })) }),
     isHeld: () => held,
     getResult: () => result,
     dispose() { [...world.bodies].forEach(body => world.removeBody(body)); running = false; held = false; },

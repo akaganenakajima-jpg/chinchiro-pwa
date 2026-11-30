@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOWL, FACE_VALUES, classifyDice, readTopFace, createSimulation } from '../src/physics.js';
+import { launchForPower } from '../src/launch.js';
 
 function seeded(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -10,6 +11,62 @@ function finish(sim) {
   assert.ok(sim.getResult(), 'every roll must terminate');
   return sim.getResult();
 }
+
+function controlledPoseSimulation() {
+  const sim = createSimulation({ random: seeded(100) });
+  sim.roll();
+  sim.world.gravity.set(0, 0, 0);
+  sim.dice.forEach((body, i) => {
+    body.type = body.constructor.KINEMATIC;
+    body.allowSleep = false;
+    body.updateMassProperties();
+    body.position.set(i - 1, BOWL.diceSize / 2, 0);
+    body.quaternion.set(0, 0, 0, 1);
+    body.velocity.set(0, 0, 0);
+    body.angularVelocity.set(0, 0, 0);
+    body.wakeUp();
+  });
+  return sim;
+}
+
+test('sub-millimetre contact jitter settles based on a stable pose window', () => {
+  const sim = controlledPoseSimulation();
+  for (let i = 0; i < 180 && !sim.getResult(); i++) {
+    sim.dice[0].velocity.set(i % 2 ? 0.12 : -0.12, 0, 0);
+    sim.step(1 / 120);
+  }
+  assert.equal(sim.getResult()?.kind, 'valid');
+  sim.dispose();
+});
+
+test('slow translation and rotation cannot settle by accumulating small per-frame movement', () => {
+  for (const motion of ['translation', 'rotation']) {
+    const sim = controlledPoseSimulation();
+    if (motion === 'translation') sim.dice[0].velocity.set(0.04, 0, 0);
+    else sim.dice[0].angularVelocity.set(0, 0.07, 0);
+    for (let i = 0; i < 240; i++) sim.step(1 / 120);
+    assert.equal(sim.getResult(), null, `${motion} is still moving over the complete window`);
+    sim.dice[0].velocity.setZero();
+    sim.dice[0].angularVelocity.setZero();
+    for (let i = 0; i < 180 && !sim.getResult(); i++) sim.step(1 / 120);
+    assert.equal(sim.getResult()?.kind, 'valid');
+    sim.dispose();
+  }
+});
+
+test('timeout before a complete 0.7-second stable window remains cocked', () => {
+  const sim = controlledPoseSimulation();
+  sim.dice[0].velocity.set(0, 0.1, 0);
+  for (let i = 0; i < 1608; i++) sim.step(1 / 120);
+  assert.equal(sim.getResult(), null);
+  sim.dice[0].velocity.setZero();
+  const result = finish(sim);
+  const diagnostics = sim.getDiagnostics();
+  assert.ok(diagnostics.elapsed >= 14);
+  assert.ok(diagnostics.stableSeconds >= 0.5 && diagnostics.stableSeconds < 0.7);
+  assert.equal(result.kind, 'cocked', 'timeout cannot shorten the required stability window');
+  sim.dispose();
+});
 
 test('all 216 rolls classify into standard no-parent chinchiro roles', () => {
   const counts = new Map();
@@ -41,6 +98,55 @@ test('top faces follow actual quaternion orientation and reject cocked dice', ()
   ];
   assert.deepEqual(q.map(readTopFace), FACE_VALUES);
   assert.equal(readTopFace({ x: 0, y: 0, z: Math.sin(Math.PI / 8), w: Math.cos(Math.PI / 8) }), null);
+  assert.equal(readTopFace({ x: 0, y: 0, z: Math.sin(Math.PI / 12), w: Math.cos(Math.PI / 12) }), 2, 'a clearly topmost face at 30 degrees is readable');
+});
+
+test('all three dice enter before any possible escape even for extreme initial gestures', () => {
+  for (let seed = 1; seed <= 24; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    sim.grab({ position: { x: seed % 2 ? 5 : -5, y: 3.6, z: 5 } });
+    sim.release({ velocity: { x: seed % 2 ? 12 : -12, y: seed % 3 ? -8 : 10, z: 12 } });
+    finish(sim);
+    const diagnostics = sim.getDiagnostics();
+    assert.deepEqual(diagnostics.entered, [true, true, true]);
+    assert.equal(diagnostics.escapedBeforeEntry, false);
+    if (sim.getResult().kind === 'shonben') assert.ok(diagnostics.contactsBowl + diagnostics.contactsDice > 0);
+    sim.dispose();
+  }
+});
+
+test('Monte Carlo config controls physical geometry and materials per simulation', () => {
+  const sim = createSimulation({ random: seeded(1), config: { topRadius: 3.5, height: 2, restitution: 0.3, diceSize: 0.5 } });
+  assert.equal(sim.bowl.topRadius, 3.5);
+  assert.equal(sim.bowl.height, 2);
+  assert.equal(sim.bowl.diceSize, 0.5);
+  assert.equal(sim.world.contactmaterials[0].restitution, 0.3);
+  assert.equal(BOWL.topRadius, 3.2, 'global geometry must not be mutated');
+  sim.dispose();
+});
+
+test('outward flicks retain speed at the hand boundary and enter before any collision', () => {
+  for (let seed = 1; seed <= 32; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    const direction = (seed % 8) * Math.PI / 4;
+    const x = Math.sin(direction), z = -Math.cos(direction);
+    sim.grab({ position: { x: x * sim.bowl.safeHandRadius, y: sim.bowl.holdHeight, z: z * sim.bowl.safeHandRadius } });
+    sim.release(launchForPower({ strength: 1, direction }));
+    const velocity = sim.getDiagnostics().releaseVelocity;
+    assert.ok(Math.hypot(velocity.x, velocity.z) > 1, 'an outward flick must not collapse to a vertical drop');
+    let steps = 0;
+    while (!sim.getDiagnostics().entered.every(Boolean) && steps++ < 600) {
+      sim.step(1 / 120);
+      const diagnostics = sim.getDiagnostics();
+      assert.equal(diagnostics.contactsBowl, 0, 'all dice must enter before a bowl collision');
+      assert.equal(diagnostics.contactsDice, 0, 'all dice must enter before a dice collision');
+    }
+    assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+    assert.equal(sim.getDiagnostics().contactBeforeAllEntered, false);
+    finish(sim);
+    assert.equal(sim.getDiagnostics().escapedBeforeEntry, false);
+    sim.dispose();
+  }
 });
 
 test('real rigid bodies accelerate under gravity and collide with the floor', () => {
@@ -79,13 +185,14 @@ test('dice collide with one another instead of passing through', () => {
   sim.dispose();
 });
 
-test('strong launches can leave the bowl and become shonben without repositioning', () => {
+test('strong button launches enter first and resolve from physical contact', () => {
   const sim = createSimulation({ random: seeded(42) });
   sim.roll({ strength: 1, direction: 0 });
   const result = finish(sim);
-  assert.equal(result.kind, 'shonben');
-  assert.equal(result.roleIndex, null);
-  assert.ok(sim.dice.some(body => Math.hypot(body.position.x, body.position.z) > BOWL.topRadius));
+  assert.ok(['valid', 'cocked', 'shonben'].includes(result.kind));
+  assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+  assert.equal(sim.getDiagnostics().escapedBeforeEntry, false);
+  assert.ok(sim.getDiagnostics().contactsBowl > 0);
   sim.dispose();
 });
 
@@ -106,11 +213,12 @@ test('an escaped die remains a foul even if it later re-enters', () => {
   const sim = createSimulation({ random: seeded(9) });
   sim.roll({ strength: 0, direction: 0 });
   const body = sim.dice[0];
-  body.position.set(BOWL.topRadius + BOWL.diceSize, 1.3, 0);
+  body.position.set(BOWL.topRadius + BOWL.diceSize * 2, 1.3, 0);
   sim.step(1 / 120);
   body.position.set(0, 0.4, 0);
   body.velocity.set(0, 0, 0);
   assert.equal(finish(sim).kind, 'shonben');
+  assert.equal(sim.getDiagnostics().escapedBeforeEntry, true, 'injected impossible trajectories are detected, not hidden');
   sim.dispose();
 });
 
@@ -129,7 +237,7 @@ test('roll cannot restart while running but reinitializes after a completed thro
   const sim = createSimulation({ random: seeded(42) });
   assert.equal(sim.roll({ strength: 1, direction: 0 }), true);
   assert.equal(sim.roll({ strength: 0, direction: 0 }), false);
-  assert.equal(finish(sim).kind, 'shonben');
+  assert.ok(finish(sim));
   assert.equal(sim.roll({ strength: 0.15, direction: 0 }), true);
   assert.equal(sim.getResult(), null);
   assert.equal(finish(sim).kind, 'valid');
@@ -156,11 +264,11 @@ test('grab holds three non-overlapping dice against gravity and follows the hand
   sim.dice.forEach((body, i) => assert.deepEqual({ ...body.position }, before[i]));
   assert.ok(sim.dice[0].position.distanceTo(sim.dice[1].position) > Math.sqrt(3) * BOWL.diceSize);
   const orientations = sim.dice.map(body => ({ ...body.quaternion }));
-  assert.equal(sim.moveHeld({ position: { x: 1, y: 3, z: -0.5 } }), true);
+  assert.equal(sim.moveHeld({ position: { x: 0.2, y: 3, z: -0.2 } }), true);
   sim.dice.forEach((body, i) => {
-    assert.equal(body.position.x, before[i].x + 1);
-    assert.equal(body.position.y, 3);
-    assert.equal(body.position.z, -0.5);
+    assert.equal(body.position.x, before[i].x + 0.2);
+    assert.equal(body.position.y, BOWL.minHoldHeight);
+    assert.equal(body.position.z, -0.2);
     assert.deepEqual({ ...body.quaternion }, orientations[i]);
   });
   sim.dispose();
@@ -193,11 +301,11 @@ test('release preserves displayed position and orientation; zero velocity drops 
 
 test('release uses swipe velocity and spin without rerandomizing or teleporting', () => {
   const sim = createSimulation({ random: seeded(5) });
-  sim.grab({ position: { x: 0.5, y: 2.5, z: 0.5 } });
+  sim.grab({ position: { x: 0, y: 3.6, z: 0 } });
   const position = { ...sim.dice[1].position };
-  sim.release({ velocity: { x: 4, y: 1, z: -2 }, angularVelocity: { x: 3, y: -2, z: 1 } });
+  sim.release({ velocity: { x: 0.2, y: 0, z: -0.1 }, angularVelocity: { x: 3, y: -2, z: 1 } });
   sim.dice.forEach(body => {
-    assert.deepEqual({ ...body.velocity }, { x: 4, y: 1, z: -2 });
+    assert.deepEqual({ ...body.velocity }, { x: 0.2, y: 0, z: -0.1 });
     assert.deepEqual({ ...body.angularVelocity }, { x: 3, y: -2, z: 1 });
   });
   assert.deepEqual({ ...sim.dice[1].position }, position);
@@ -223,11 +331,12 @@ test('hold/release state guards reject duplicate operations and active-roll grab
   assert.equal(sim.isHeld(), false);
 });
 
-test('releasing outside the bowl becomes shonben and invalid inputs are finite/clamped', () => {
+test('outward hand positions are constrained before release and invalid inputs remain finite', () => {
   const sim = createSimulation({ random: seeded(7) });
   sim.grab({ position: { x: 4.5, y: 2.2, z: 0 } });
+  assert.ok(Math.hypot(sim.dice[1].position.x, sim.dice[1].position.z) <= sim.bowl.safeHandRadius);
   sim.release();
-  assert.equal(finish(sim).kind, 'shonben');
+  assert.notEqual(finish(sim).kind, 'shonben');
   sim.grab({ position: { x: Infinity, y: -999, z: NaN } });
   sim.moveHeld({ position: { x: 1e9, y: Infinity, z: -1e9 } });
   sim.release({ velocity: { x: Infinity, y: NaN, z: -1e9 }, angularVelocity: { x: 1e9, y: -Infinity, z: NaN } });
@@ -239,4 +348,115 @@ test('releasing outside the bowl becomes shonben and invalid inputs are finite/c
   });
   assert.ok(finish(sim));
   sim.dispose();
+});
+
+test('minimum and default hand heights provide a real gravity-powered tumble', () => {
+  assert.equal(BOWL.holdHeight, 4.8);
+  assert.equal(BOWL.minHoldHeight, 4.8);
+  const sim = createSimulation({ random: seeded(5) });
+  sim.grab();
+  sim.dice.forEach(body => assert.equal(body.position.y, BOWL.holdHeight));
+  sim.moveHeld({ position: { x: 0, y: -10, z: 0 } });
+  sim.dice.forEach(body => assert.equal(body.position.y, BOWL.minHoldHeight));
+  sim.release();
+  sim.dice.forEach(body => {
+    assert.equal(body.velocity.length(), 0);
+    assert.equal(body.angularVelocity.length(), 0);
+  });
+  sim.dispose();
+});
+
+test('button throws use the same launch and pose as an equivalent hand release', () => {
+  for (const strength of [0, 0.35, 1]) for (const direction of [-Math.PI / 3, 0, Math.PI / 3]) {
+    const button = createSimulation({ random: seeded(37) });
+    const hand = createSimulation({ random: seeded(37) });
+    button.roll({ strength, direction });
+    hand.grab();
+    hand.release(launchForPower({ strength, direction }));
+    button.dice.forEach((body, i) => {
+      assert.deepEqual(body.position, hand.dice[i].position);
+      assert.deepEqual(body.quaternion, hand.dice[i].quaternion);
+      assert.deepEqual(body.velocity, hand.dice[i].velocity);
+      assert.deepEqual(body.angularVelocity, hand.dice[i].angularVelocity);
+    });
+    assert.deepEqual(finish(button), finish(hand));
+    assert.deepEqual(button.getDiagnostics().entered, [true, true, true]);
+    assert.equal(button.getDiagnostics().escapedBeforeEntry, false);
+    button.dispose(); hand.dispose();
+  }
+});
+
+test('24 seeded gentle drops acquire substantial rotation only after collisions', () => {
+  const turns = [], durations = [];
+  for (let seed = 1; seed <= 24; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    sim.grab({ position: { x: 0, y: 0, z: 0 } });
+    sim.release();
+    const rotation = [0, 0, 0];
+    let steps = 0;
+    while (!sim.getResult() && steps < 2400) {
+      sim.step(1 / 120);
+      sim.dice.forEach((body, i) => { rotation[i] += body.angularVelocity.length() / 120; });
+      steps++;
+    }
+    assert.ok(sim.getResult());
+    turns.push(...rotation.map(radians => radians / (2 * Math.PI)));
+    durations.push(steps / 120);
+    sim.dispose();
+  }
+  const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+  assert.ok(average(turns) > 0.65, `average turns ${average(turns)}`);
+  assert.ok(turns.filter(turn => turn > 0.5).length >= 54, 'most dice should tumble over half a full rotation');
+  assert.ok(average(durations) > 3.5, `average settle seconds ${average(durations)}`);
+});
+
+test('ordinary low-speed throws stay in the deeper bowl across 100 seeded positions', () => {
+  let fouls = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    const x = ((seed % 5) - 2) * 0.4;
+    const z = ((Math.floor(seed / 5) % 5) - 2) * 0.4;
+    const speed = [0, 1.25, 2.5][seed % 3];
+    const angle = seed * 2.399963229728653;
+    sim.grab({ position: { x, y: BOWL.holdHeight, z } });
+    sim.release({ velocity: { x: Math.sin(angle) * speed, y: 0, z: Math.cos(angle) * speed } });
+    if (finish(sim).kind === 'shonben') fouls++;
+    sim.dispose();
+  }
+  assert.ok(fouls <= 2, `${fouls}/100 ordinary throws escaped`);
+});
+
+test('high-speed horizontal flicks are limited before release rather than missing the bowl', () => {
+  let fouls = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    const angle = seed * Math.PI / 6;
+    const speed = seed % 2 ? 10 : 12;
+    sim.grab({ position: { x: 0, y: BOWL.holdHeight, z: 0 } });
+    sim.release({ velocity: { x: Math.sin(angle) * speed, y: 0, z: Math.cos(angle) * speed } });
+    if (finish(sim).kind === 'shonben') fouls++;
+    assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+    assert.equal(sim.getDiagnostics().escapedBeforeEntry, false);
+    sim.dispose();
+  }
+  assert.equal(fouls, 0);
+});
+
+test('default button throws stay inside across 40 seeds and maximum throws never bypass entry', () => {
+  let defaultFouls = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    sim.roll({ strength: 0.35, direction: 0 });
+    if (finish(sim).kind === 'shonben') defaultFouls++;
+    sim.dispose();
+  }
+  assert.equal(defaultFouls, 0);
+  for (let seed = 1; seed <= 12; seed++) {
+    const sim = createSimulation({ random: seeded(seed) });
+    sim.roll({ strength: 1, direction: 0 });
+    finish(sim);
+    assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+    assert.equal(sim.getDiagnostics().escapedBeforeEntry, false);
+    sim.dispose();
+  }
 });

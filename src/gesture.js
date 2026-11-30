@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+export { releaseSpin, throwVelocity } from './launch.js';
 
 // A gesture owns its camera snapshot, so camera changes never become throw velocity.
-export function createHandProjector(camera, rect) {
+export function createHandProjector(camera, rect, height = 4.8) {
   const fixedCamera = camera.clone();
   fixedCamera.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();
-  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.8);
+  // Aim at the bowl floor; the visible hand floats above the finger's landing target.
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   return ({ clientX, clientY }) => {
     ray.setFromCamera(new THREE.Vector2((clientX - rect.left) / rect.width * 2 - 1,
       1 - (clientY - rect.top) / rect.height * 2), fixedCamera);
@@ -13,12 +15,12 @@ export function createHandProjector(camera, rect) {
     if (!position) return null;
     position.x = THREE.MathUtils.clamp(position.x, -4.2, 4.2);
     position.z = THREE.MathUtils.clamp(position.z, -4.2, 4.2);
-    position.y = 1.8;
+    position.y = height;
     return position;
   };
 }
 
-export function releaseVelocity(samples, now, maxSpeed = 12) {
+export function releaseVelocity(samples, now, maxSpeed = 40) {
   const zero = { x: 0, y: 0, z: 0 };
   if (!samples.length || !Number.isFinite(now) || samples.some(p => ![p.time, p.x, p.z].every(Number.isFinite))) return zero;
   const last = samples[samples.length - 1];
