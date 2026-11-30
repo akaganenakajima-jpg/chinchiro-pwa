@@ -19,3 +19,8 @@
 .height-picker:disabled label{cursor:default}
 @media(max-height:760px){.table-scene{height:clamp(220px,34dvh,280px)}.height-picker{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){#hand-marker.pending circle{animation:none;stroke-dashoffset:0}}
+.sound-toggle{justify-self:end;min-width:64px;min-height:44px;border:1px solid #ffffff55;border-radius:12px;background:#ffffff12;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.sound-toggle[aria-pressed=false]{background:transparent;color:#ffffffb3}
+.audio-save{padding-top:8px;border-top:1px solid var(--line)}
+.audio-save button{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+.audio-save button:disabled{opacity:.5;cursor:default}.audio-save p{font-size:11px;margin:8px 0}
