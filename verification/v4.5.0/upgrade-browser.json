@@ -1,0 +1,233 @@
+{
+  "target": "http://127.0.0.1:58539/dice.html",
+  "viewport": {
+    "width": 402,
+    "height": 874
+  },
+  "browser": "Installed Google Chrome, isolated headless profile",
+  "checks": {
+    "cacheUpgrade": {
+      "previousCaches": [
+        "chinchiro-pwa-v4.4.3-final"
+      ],
+      "nextCaches": [
+        "chinchiro-pwa-v4.5.0-final"
+      ],
+      "persistedName": true,
+      "automaticReload": true
+    },
+    "layout": {
+      "width": 402,
+      "height": 874,
+      "dpr": 1,
+      "overflow": false,
+      "fixedHeightLabel": "16.5 cm",
+      "sliders": [
+        "strength",
+        "direction"
+      ],
+      "scene": {
+        "width": 370,
+        "height": 341
+      },
+      "header": 56,
+      "footer": 799,
+      "controlsBottom": 716.859375
+    },
+    "pageZoom": {
+      "pinchAndDoubleTapDuringRoll": true,
+      "minimumScale": 1,
+      "maximumScale": 1
+    },
+    "resultZoom": {
+      "ratioToInitial": 1.8512263056314173,
+      "straightDown": true,
+      "observedViewMatrices": 3
+    },
+    "touchAndAudio": {
+      "contexts": [
+        "running"
+      ],
+      "resumeCalls": 2,
+      "impacts": 30,
+      "peak": 0.12463555485010147,
+      "result": "アラシ",
+      "firstOutput": {
+        "frames": 286,
+        "peak": 0.31781071424484253,
+        "maxWindowRms": 0.039007582576053475,
+        "bursts": [
+          {
+            "startMs": 1074.7999999523163,
+            "peak": 0.31781071424484253
+          },
+          {
+            "startMs": 1378.2999999523163,
+            "peak": 0.0819990485906601
+          },
+          {
+            "startMs": 2185.5,
+            "peak": 0.01833179220557213
+          },
+          {
+            "startMs": 2459.1999999284744,
+            "peak": 0.08794808387756348
+          },
+          {
+            "startMs": 3003.5,
+            "peak": 0.0368318147957325
+          }
+        ]
+      }
+    },
+    "buttonAndHeight": {
+      "fixedHeightMm": 165,
+      "result": "目なし"
+    },
+    "audioRecovery": {
+      "suspendedLabel": "音を再開",
+      "recoveredThrow": {
+        "frames": 388,
+        "peak": 0.2277250587940216,
+        "maxWindowRms": 0.03602729754061152,
+        "bursts": [
+          {
+            "startMs": 969,
+            "peak": 0.2277250587940216
+          },
+          {
+            "startMs": 1317.6000000238419,
+            "peak": 0.06954668462276459
+          },
+          {
+            "startMs": 1917.3999999761581,
+            "peak": 0.1307622492313385
+          },
+          {
+            "startMs": 2793.5,
+            "peak": 0.04313823580741882
+          },
+          {
+            "startMs": 3033.7999999523163,
+            "peak": 0.038120560348033905
+          },
+          {
+            "startMs": 3597.2999999523163,
+            "peak": 0.013084826059639454
+          }
+        ]
+      },
+      "audioSessionType": null,
+      "graphStatesAfterUnmute": [
+        "closed",
+        "running"
+      ],
+      "mutedThrow": {
+        "frames": 0,
+        "peak": 0,
+        "maxWindowRms": 0,
+        "bursts": []
+      },
+      "reenabledThrow": {
+        "frames": 362,
+        "peak": 0.1697772890329361,
+        "maxWindowRms": 0.036041867304812666,
+        "bursts": [
+          {
+            "startMs": 970.6999999284744,
+            "peak": 0.1697772890329361
+          },
+          {
+            "startMs": 1342.7999999523163,
+            "peak": 0.04333578050136566
+          },
+          {
+            "startMs": 1691.5999999046326,
+            "peak": 0.08631415665149689
+          },
+          {
+            "startMs": 3335.6999999284744,
+            "peak": 0.013131787069141865
+          },
+          {
+            "startMs": 3851,
+            "peak": 0.011753630824387074
+          }
+        ]
+      }
+    },
+    "liveSoundToggleOnly": true,
+    "cacheNames": [
+      "chinchiro-pwa-v4.5.0-final"
+    ],
+    "offline": {
+      "canvas": true,
+      "throw": true,
+      "audioImpacts": 29,
+      "contexts": [
+        {
+          "state": "running",
+          "time": 3.7813333333333334
+        }
+      ],
+      "resumeCalls": 2,
+      "soundLabel": "音あり",
+      "result": "6の目",
+      "output": {
+        "frames": 350,
+        "peak": 0.3192262649536133,
+        "maxWindowRms": 0.03989215190479686,
+        "bursts": [
+          {
+            "startMs": 1208.6000000238419,
+            "peak": 0.3192262649536133
+          },
+          {
+            "startMs": 1701.6000000238419,
+            "peak": 0.08178925514221191
+          },
+          {
+            "startMs": 3585.600000023842,
+            "peak": 0.025471581146121025
+          }
+        ]
+      },
+      "settlement": true
+    },
+    "settlement": {
+      "bill": 20000,
+      "allFiveUnits": true,
+      "tiedHifumi": true,
+      "offlinePersistence500": true,
+      "remainder": {
+        "rotated": [
+          0,
+          6660,
+          6670,
+          6670
+        ],
+        "persistedOffline": true,
+        "finer": [
+          0,
+          6666,
+          6667,
+          6667
+        ]
+      }
+    },
+    "externalRequests": []
+  },
+  "screenshots": [
+    "chrome-monochrome-402x874.png",
+    "chrome-monochrome-dark-402x874.png",
+    "chrome-touch-result-402x874.png",
+    "game-help-402x874.png",
+    "chrome-offline-402x874.png",
+    "settlement-500-402x874.png",
+    "settlement-1000-402x874.png",
+    "settlement-remainder-402x874.png"
+  ],
+  "chromeVersion": "Chrome/158.0.8127.37",
+  "errors": [],
+  "completedAt": "2026-11-30T23:58:39.103Z"
+}

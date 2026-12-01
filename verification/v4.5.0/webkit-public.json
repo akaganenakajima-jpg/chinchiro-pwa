@@ -1,0 +1,9 @@
+{
+  "target": "https://akaganenakajima-jpg.github.io/chinchiro-pwa/index.html",
+  "browser": "Windows Playwright WebKit 26.0",
+  "http": 200,
+  "rosterTurnAndReturn": true,
+  "soundUtilities": 0,
+  "webAudioAvailable": false,
+  "errors": []
+}

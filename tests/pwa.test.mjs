@@ -67,3 +67,10 @@ test('settlement page links to dice and retains original role weights',()=>{
     assert.equal(a[0],0);
   }
 });
+test('standard mobile metadata and the tab icon use the same local assets as the installed app',()=>{
+  for(const name of ['index.html','dice.html','preview/index.html','preview/dice.html']){
+    const html=fs.readFileSync(name,'utf8');
+    assert.match(html,/<meta name="mobile-web-app-capable" content="yes"/);
+    assert.match(html,/<link rel="icon" href="\.\/icon\.png" type="image\/png"/);
+  }
+});
