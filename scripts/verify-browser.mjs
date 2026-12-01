@@ -214,7 +214,7 @@ try {
     await evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)').catch(()=>{});
     await until(()=>evaluate(`window.__documentId && window.__documentId!==${JSON.stringify(legacyDocument)} && document.readyState==='complete' && !!window.ChinchiroRounds && !!document.getElementById('round-link') && !!document.getElementById('sound-toggle') && !document.getElementById('sound-test') && !document.getElementById('save-audio')`),'The legacy client did not update to the sound controls');
     const nextCaches=await evaluate('caches.keys()');
-    assert.ok(nextCaches.some(name=>name.includes('v4.5.0-final')));
+    assert.ok(nextCaches.some(name=>name.includes('v4.5.1')));
     assert.ok(!nextCaches.some(name=>previousCaches.includes(name)));
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("chinchiro")).p[2].name'),'保存確認');
     report.checks.cacheUpgrade={previousCaches,nextCaches,persistedName:true,automaticReload:true};

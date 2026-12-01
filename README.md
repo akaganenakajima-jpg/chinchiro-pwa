@@ -1,6 +1,6 @@
-# チンチロ割り勘 v4.5.0
+# チンチロ割り勘 v4.5.1
 
-ゲームは https://akaganenakajima-jpg.github.io/chinchiro-pwa/dice.html 、割り勘は https://akaganenakajima-jpg.github.io/chinchiro-pwa/ から利用できます。
+一般公開URLは https://chinchiro-warikan.pages.dev/ です。割り勘画面の「名前順に振る」から、参加者を引き継いでサイコロを振れます。ゲームだけ開くときは https://chinchiro-warikan.pages.dev/dice を使えます。
 
 iPhoneのSafariで割り勘を開き、共有メニューの「ホーム画面に追加」から追加します。最初にオンラインで開くと、ゲームと割り勘に必要なファイルを端末に保存します。
 
@@ -38,8 +38,8 @@ iPhoneのSafariで割り勘を開き、共有メニューの「ホーム画面�
 
 Node.jsで `npm ci`、`npm test`、`npm run build` の順に実行します。依存バージョンは `package-lock.json`、ライセンスは `licenses/` に含まれます。アプリ配信時の外部CDN接続はありません。
 
-配布ファイルを変更したら `sw.js` のキャッシュ名を更新し、公開リポジトリの `release/pwa` ブランチに反映します。GitHub Pagesが同じURLを更新します。以前の確認用QRを維持する場合は `preview/` のファイルにも変更を反映し、`preview/sw.js` の専用キャッシュを更新してください。アプリはオンラインで新しいキャッシュを取得します。
+公開ファイルを変えたら通常版と確認版のキャッシュ名を更新します。公開用ZIPの直下に 404.html、index.html、dice.html、dice.css、icon.png、manifest.json、pwa.js、rounds.js、sw.js を置き、assets/、licenses/、preview/ を含めます。Cloudflare Pages の既存プロジェクト chinchiro-warikan で本番環境への新しいデプロイを作成し、そのZIPをアップロードすると、同じ一般公開URLが更新されます。更新後は通常版と確認版の画面移動をオンラインとオフラインで確認してください。
 
 物理試験には `scripts/monte-carlo.mjs` を使います。各条件で初期姿勢とスワイプを生成し、本番と同じコードで着地・停止まで計算します。[v4.4.1の検証記録](verification/v4.4.1/)に高さの比較・固定高での器外率・公開版の操作検証をまとめています。以前の測定は[v4.4.0](verification/v4.4.0/)から確認できます。
 
-`node scripts/verify-browser.mjs https://akaganenakajima-jpg.github.io/chinchiro-pwa/dice.html 検証結果フォルダ` でChromeの402×874表示・タッチ・音・オフラインを再確認できます。Chromeの場所が標準のWindows環境と異なる場合は `CHROME_PATH` を指定してください。試聴WAVは `node scripts/render-audio-demo.mjs ファイル名.wav` で再生成できます。
+`node scripts/verify-browser.mjs https://chinchiro-warikan.pages.dev/dice 検証結果フォルダ` でChromeの402×874表示・タッチ・音・オフラインを再確認できます。Chromeの場所が標準のWindows環境と異なる場合は `CHROME_PATH` を指定してください。試聴WAVは `node scripts/render-audio-demo.mjs ファイル名.wav` で再生成できます。

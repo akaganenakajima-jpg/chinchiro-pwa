@@ -3,22 +3,52 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-function worker() {
+const origin = 'https://example.com';
+
+function worker({script='sw.js', scope=origin+'/chinchiro-pwa/', redirects=false, missing='', fallback=false}={}) {
   const handlers = {}, entries = new Map(), removed = [];
+  const legacy = ['chinchiro-v3','chinchiro-pwa-v4.5.0-final-icons','chinchiro-preview-v4.5.0-final-icons','other-app'];
+  let online = true, skipped = false;
+  const urlOf = request => new URL(request.url || request, scope);
+  const fetch = async request => {
+    if (!online) throw Error('offline');
+    const url = urlOf(request);
+    const name = url.href.slice(scope.length);
+    if (name === missing && missing) {
+      return fallback ? new Response('settlement', {headers:{'Content-Type':'text/html'}}) : new Response('not found', {status:404});
+    }
+    const isPage = ['', 'index.html', 'dice.html'].includes(name);
+    const response = new Response(isPage ? (name === 'dice.html' ? 'dice' : 'settlement') : 'asset',
+      {headers:{'Content-Type':isPage ? 'text/html' : 'application/octet-stream'}});
+    const final = redirects && name === 'index.html' ? scope : redirects && name === 'dice.html' ? scope+'dice' : url.href;
+    Object.defineProperties(response,{redirected:{value:final!==url.href},url:{value:final}});
+    return response;
+  };
   const cache = {
-    async addAll(requests) { for (const r of requests) entries.set(new URL(r.url || r, 'https://example.com/chinchiro-pwa/').pathname, true); },
+    async addAll(requests) {
+      const responses = await Promise.all(requests.map(fetch));
+      if (responses.some(r => !r.ok)) throw Error('HTTP failure');
+      await Promise.all(requests.map((r,i)=>this.put(r,responses[i])));
+    },
+    async put(request,response) { entries.set(urlOf(request).pathname,response); },
     async match(request, options) {
-      const url = new URL(request.url || request, 'https://example.com/chinchiro-pwa/');
-      return entries.has(url.pathname) && (!url.search || options?.ignoreSearch) ? new Response('cached') : undefined;
+      const url = urlOf(request);
+      if (!url.search || options?.ignoreSearch) return entries.get(url.pathname);
     }
   };
   const context = vm.createContext({URL, Request, Response, console,
-    self: {location:{origin:'https://example.com'},registration:{scope:'https://example.com/chinchiro-pwa/'},addEventListener:(name, fn)=>handlers[name]=fn,skipWaiting:async()=>{},clients:{claim:async()=>{}}},
-    caches: {open:async()=>cache,keys:async()=>['chinchiro-v3','other-app-v1'],delete:async key=>removed.push(key)},
-    fetch:async()=>{throw new Error('offline');}
+    self: {location:{origin},registration:{scope},addEventListener:(name, fn)=>handlers[name]=fn,skipWaiting:async()=>{skipped=true;},clients:{claim:async()=>{}}},
+    caches: {open:async()=>cache,keys:async()=>legacy,delete:async key=>removed.push(key)},
+    fetch
   });
-  vm.runInContext(fs.readFileSync('sw.js','utf8'), context);
-  return {handlers, entries, removed};
+  vm.runInContext(fs.readFileSync(script,'utf8'), context);
+  const dispatch = (type,detail={}) => {
+    let pending;
+    handlers[type]({...detail,waitUntil:p=>pending=p,respondWith:p=>pending=p});
+    return pending;
+  };
+  return {handlers,entries,removed,dispatch,goOffline:()=>{online=false;},skipped:()=>skipped,
+    navigate:path=>dispatch('fetch',{request:{method:'GET',mode:'navigate',url:new URL(path,scope).href}})};
 }
 
 test('offline cache includes both pages and locally bundled 3D dependencies', async()=>{
@@ -45,14 +75,41 @@ test('offline navigation with a query still opens the game',async()=>{
   const {handlers}=worker(); let pending;
   handlers.install({waitUntil:p=>pending=p});await pending;
   handlers.fetch({request:{method:'GET',mode:'navigate',url:'https://example.com/chinchiro-pwa/dice.html?from=home'},respondWith:p=>pending=p});
-  assert.equal(await (await pending).text(),'cached');
+  assert.equal(await (await pending).text(),'dice');
 });
 
 test('update removes own v3 cache, preserving unrelated apps',async()=>{
   const {handlers,removed}=worker();let pending;
   handlers.activate({waitUntil:p=>pending=p});await pending;
-  assert.deepEqual(removed,['chinchiro-v3']);
+  assert.deepEqual(removed,['chinchiro-v3','chinchiro-pwa-v4.5.0-final-icons']);
 });
+
+for (const [scope,script] of [[origin+'/','sw.js'],[origin+'/chinchiro-pwa/','sw.js'],[origin+'/preview/','preview/sw.js']]) {
+  test('both navigation forms work offline with clean URL redirects under '+scope,async()=>{
+    for (const redirects of [false,true]) {
+      const app=worker({scope,script,redirects});
+      await app.dispatch('install');
+      app.goOffline();
+      for (const [path,expected] of [['','settlement'],['index.html?from=dice','settlement'],['dice?mode=split','dice'],['dice.html?mode=split','dice']]) {
+        const response=await app.navigate(path);
+        assert.equal(response.status,200);
+        assert.equal(response.redirected,false,path);
+        assert.equal(await response.clone().text(),expected,path);
+        assert.equal(response.headers.get('Content-Type'),'text/html');
+      }
+      await app.dispatch('activate');
+      assert.deepEqual(app.removed,script==='sw.js' ? ['chinchiro-v3','chinchiro-pwa-v4.5.0-final-icons'] : ['chinchiro-preview-v4.5.0-final-icons']);
+    }
+  });
+  test('missing assets leave the previous worker active under '+scope,async()=>{
+    for (const fallback of [false,true]) {
+      const app=worker({scope,script,redirects:true,missing:'assets/dice.bundle.js',fallback});
+      await assert.rejects(app.dispatch('install'));
+      assert.equal(app.skipped(),false);
+      assert.deepEqual(app.removed,[]);
+    }
+  });
+}
 
 test('settlement page links to dice and retains original role weights',()=>{
   const html=fs.readFileSync('index.html','utf8');
