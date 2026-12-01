@@ -43,7 +43,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     el('game').hidden = !playing || restored;
     const savedFaces = restored && p.history.find(entry => entry.id === p.confirmedId);
     el('stored-faces').hidden = !savedFaces;
-    el('stored-faces').textContent = savedFaces ? savedFaces.values.join('・') : '';
+    el('stored-faces').textContent = savedFaces ? (savedFaces.kind === 'shonben' ? savedFaces.label : savedFaces.values.join('・')) : '';
     el('gesture-steps').hidden = resting;
     el('gesture-note').textContent = resting ? '次の投者を選ぶか、履歴から結果を修正できます。' : '手を止めて離すと落下。スワイプして離すと投げられます。';
     el('manage').hidden = !round?.configured;
@@ -75,13 +75,13 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       el('prev').disabled = blocked || p.slot === 0;
       el('next').textContent = p.slot < round.players.length-1 ? '次の投者を選ぶ' : '投者を選び直す';
       const items = p.history.map((item, i) => {
-        const faces = item.values.map(n => n ?? '–').join('・');
-        return option(item.id,`${i+1}投目　${item.label}（${faces}）${item.id === p.selectedId ? ' ✓ 採用中' : ''}`);
+        const detail = item.kind === 'shonben' && item.roleIndex === null ? '旧ルール・振り直し' : item.values.map(n => n ?? '–').join('・');
+        return option(item.id,`${i+1}投目　${item.label}（${detail}）${item.id === p.selectedId ? ' ✓ 採用中' : ''}`);
       }).reverse();
       el('history').replaceChildren(...(items.length ? items : [option('', '投球履歴はまだありません')]));
       el('history').value = historyId;
       el('history').disabled = el('undo').disabled = blocked || !items.length;
-      el('adopt').disabled = blocked || selection()?.kind !== 'valid' || historyId === p.selectedId;
+      el('adopt').disabled = blocked || selection()?.roleIndex == null || historyId === p.selectedId;
       const target = el('target').value;
       const others = round.players.filter(person => person.slot !== p.slot);
       el('target').replaceChildren(...others.map(person => option(person.slot, name(person))));
@@ -157,7 +157,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       round = await store.record(slot, result, id, session, editRevision);
       const p = round.players[slot];
       notice = '';
-      if (result.kind !== 'valid') notice = `${result.label}。投数に含めず振り直せます。`;
+      if (result.kind === 'cocked') notice = `${result.label}。投数に含めず振り直せます。`;
       else if (p?.confirmedId !== id && p?.provisionalId !== id) notice = `${owner}さんの投球履歴に残しました。割り勘の変更を優先します。`;
       historyId = id;
       throwInHand = null;
@@ -212,7 +212,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   });
   listen('history','change', () => { historyId = el('history').value; render(); });
   listen('adopt','click', () => {
-    if (!editing() || selection()?.kind !== 'valid') return;
+    if (!editing() || selection()?.roleIndex == null) return;
     const {active} = round, id = historyId;
     return update(() => store.adopt(active,id,round.id), '選んだ役を割り勘に反映しました。');
   });
@@ -227,7 +227,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     if (!editing() || !item) return;
     const {active} = round, to = Number(el('target').value), target = round.players[to];
     if (!target || to === active) return;
-    const effect = item.kind === 'valid' ? '確定した役は割り勘に反映されます。' : '';
+    const effect = item.roleIndex != null ? '確定した役は割り勘に反映されます。' : '';
     if (confirm(`この「${item.label}」を${name(target)}さんの履歴に移しますか？${effect}`)) return update(() => store.move(active,item.id,to,round.id), `${name(target)}さんの履歴に移しました。`);
   });
   listen('reset','click', () => {

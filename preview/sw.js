@@ -1,4 +1,4 @@
-const CACHE = 'chinchiro-preview-v4.5.1';
+const CACHE = 'chinchiro-preview-v4.6.0';
 const FILES = ['./', './index.html', './dice.html', './dice.css', './assets/dice.bundle.js', './pwa.js', './rounds.js', './manifest.json', './icon.png'];
 const scope = self.registration.scope;
 const dicePath = new URL('./dice', scope).pathname;

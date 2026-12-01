@@ -270,7 +270,21 @@ test('normal and strong seeded launches terminate; normal rolls usually remain i
   assert.ok(valid >= 9, `${valid}/12 normal rolls valid`);
 });
 
-test('an escaped die remains a foul even if it later re-enters', () => {
+test('a physical spill after all three dice enter the bowl awards the settlement role', () => {
+  const sim = createSimulation({ random: seeded(8) });
+  sim.grab({ position: { x: 1, y: BOWL.holdHeight, z: -0.2 } });
+  sim.release({ velocity: { x: 5, y: -12, z: 11 }, angularVelocity: { x: 19.8, y: 0, z: -9 } });
+  const result = finish(sim);
+  assert.deepEqual(sim.getDiagnostics().entered, [true, true, true]);
+  assert.equal(sim.getDiagnostics().escapedBeforeEntry, false);
+  assert.equal(result.kind, 'shonben');
+  assert.equal(result.label, 'ションベン');
+  assert.equal(result.roleIndex, 11);
+  assert.equal(result.values.length, 3);
+  sim.dispose();
+});
+
+test('an escaped die remains a spill even if it later re-enters', () => {
   const sim = createSimulation({ random: seeded(9) });
   sim.roll({ strength: 0, direction: 0 });
   const body = sim.dice[0];

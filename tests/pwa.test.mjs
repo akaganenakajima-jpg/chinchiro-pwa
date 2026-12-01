@@ -117,9 +117,9 @@ test('settlement page links to dice and retains original role weights',()=>{
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const ctx=vm.createContext({document:{getElementById(){}},localStorage:{getItem:()=>null}});
   vm.runInContext(script.slice(0,script.indexOf('function render()')),ctx);
-  assert.equal(vm.runInContext('JSON.stringify(roles.map(r=>r[1]))',ctx),'[0,10,15,18,24,30,36,42,48,54,60]');
-  for (let n=2;n<=20;n++) for(const unit of [1,10,100,1000]) {
-    const a=vm.runInContext(`state.total=20003;state.n=${n};state.unit=${unit};state.p.forEach((p,i)=>p.r=i%11);calc()`,ctx);
+  assert.equal(vm.runInContext('JSON.stringify(roles.map(r=>r[1]))',ctx),'[0,10,15,18,24,30,36,42,48,54,60,57]');
+  for (let n=2;n<=20;n++) for(const unit of [1,10,100,500,1000]) {
+    const a=vm.runInContext(`state.total=20003;state.n=${n};state.unit=${unit};state.p.forEach((p,i)=>p.r=i%12);calc()`,ctx);
     assert.equal(a.reduce((sum,x)=>sum+x,0),20003);
     assert.equal(a[0],0);
   }

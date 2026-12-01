@@ -182,7 +182,7 @@ function finish(result) {
   strength.disabled = direction.disabled = false;
   button.disabled = false;
   $('throw-label').textContent = 'もう一度振る';
-  $('phase').textContent = result.kind === 'valid' ? '出目が決まりました' : '振り直せます';
+  $('phase').textContent = result.kind === 'cocked' ? '振り直せます' : '出目が決まりました';
   resultCard.dataset.kind = result.kind;
   const shown = Array.from({ length: 3 }, (_, i) => result.values[i] ?? '—');
   $('faces').replaceChildren(...shown.map(value => {
@@ -192,8 +192,8 @@ function finish(result) {
   }));
   $('faces').setAttribute('aria-label', `出目 ${shown.join('、')}`);
   if (result.kind === 'shonben') {
-    $('result-title').textContent = 'しょんべん';
-    $('result-detail').textContent = 'サイコロが器の外へ。もう一度どうぞ。';
+    $('result-title').textContent = result.label;
+    $('result-detail').textContent = '割り勘の負担倍率は1.9倍です。';
     $('scene-hint').textContent = '器からこぼれました。';
   } else if (result.kind === 'cocked') {
     $('result-title').textContent = '振り直し';

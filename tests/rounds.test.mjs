@@ -38,14 +38,19 @@ function setup() {
     if(!applied)patchBill(x=>{x.p[0].r=5;delete x.roundsWriteId;});
     indexedDB=memoryRoundDatabase();
   }
-  function seedLegacy(withThrow){
+  function seedLegacy(withThrow,spillVersion){
     const turns=bill().p.map(p=>({base:p.r,choices:[],history:[]}));
     if(withThrow){
       turns[1].choices=['old'];
       turns[1].history=[{...triple,id:'old',label:'ゾロ目'}];
       patchBill(b=>{b.p[1].r=1;});
     }
-    data.set('chinchiro-rounds-v1',JSON.stringify({version:1,id:'legacy',active:1,mode:'free',removed:[],turns}));
+    if (spillVersion) {
+      turns[1].history.push({...oldSpill,id:'old-spill',counted:false,candidate:false});
+      turns[1].history[0].counted=true;
+      turns[1].history[0].candidate=true;
+    }
+    data.set('chinchiro-rounds-v1',JSON.stringify({version:spillVersion ?? 1,id:'legacy',active:1,mode:'free',limit:null,configured:true,removed:[],turns}));
   }
   return {open,bill,patchBill,failBill:()=>{failBillOnce=true;},legacyJournal,seedLegacy,
     blockMirrors(value){blockMirrors=value;},failCommit(){indexedDB.failNextCommit();}};
@@ -62,7 +67,8 @@ test('an older triple in saved history displays as アラシ', async () => {
   assert.equal(h.bill().p[0].r,1);
 });
 const miss = {kind:'valid',values:[2,4,6],label:'目なし',roleIndex:9};
-const spill = {kind:'shonben',values:[3,1,5],label:'しょんべん',roleIndex:null};
+const spill = {kind:'shonben',values:[null,1,5],label:'ションベン',roleIndex:11};
+const oldSpill = {...spill,label:'しょんべん',roleIndex:null};
 const cocked = {kind:'cocked',values:[null,3,5],label:'判定できません',roleIndex:null};
 
 test('migration keeps a legacy score and explicit turn, while an empty legacy game starts in setup',async()=>{
@@ -95,16 +101,55 @@ test('a new session requires rules and a separate explicit player choice',async(
   const restored=await h.open().start();assert.equal(restored.active,2);assert.equal(restored.limit,3);
 });
 
-test('finite non-stop play charges only the last valid result, ignores fouls, and never advances player',async()=>{
+test('finite non-stop play counts a spill and rerolls unreadable dice without advancing player',async()=>{
   const h=setup(),api=h.open(),s=await begin(api,'free',2);
-  await api.record(0,triple,'one',s.id);await api.record(0,spill,'s',s.id);await api.record(0,cocked,'c',s.id);
+  await api.record(0,triple,'one',s.id);await api.record(0,cocked,'c',s.id);
   let p=api.read().players[0];
   assert.deepEqual([p.validCount,p.provisionalId,p.confirmedId,h.bill().p[0].r],[1,'one',null,5]);
-  const r=await api.record(0,miss,'two',s.id);p=r.players[0];
-  assert.deepEqual([p.validCount,p.confirmedId,p.locked,h.bill().p[0].r,r.active],[2,'two',true,9,0]);
+  const r=await api.record(0,spill,'two',s.id);p=r.players[0];
+  assert.deepEqual([p.validCount,p.confirmedId,p.locked,h.bill().p[0].r,r.active],[2,'two',true,11,0]);
   await assert.rejects(api.record(0,pips,'extra',s.id));
   await api.undo(0,'two',s.id);p=api.read().players[0];
   assert.deepEqual([p.validCount,p.provisionalId,p.confirmedId,p.locked,h.bill().p[0].r],[1,'one',null,false,5]);
+});
+
+test('a new spill stops the chosen player, survives reload, and can be corrected, moved or undone',async()=>{
+  for(const result of [spill,oldSpill]){
+    const h=setup(),api=h.open(),s=await begin(api,'stop');
+    await api.record(0,miss,'miss',s.id);
+    await api.record(0,result,'spill',s.id);
+    const p=h.open().read().players[0];
+    assert.deepEqual([p.validCount,p.locked,p.confirmedId,p.history[1].kind,p.history[1].label,p.history[1].roleIndex,h.bill().p[0].r],
+      [2,true,'spill','shonben','ションベン',11,11]);
+    await assert.rejects(api.record(0,triple,'extra',s.id));
+    await api.adopt(0,'miss',s.id);
+    await api.adopt(0,'spill',s.id);
+    const moved=await api.move(0,'spill',1,s.id);
+    assert.deepEqual([moved.players[0].roleIndex,moved.players[1].confirmedId,h.bill().p[1].r],[9,'spill',11]);
+    await api.undo(1,'spill',s.id);
+    assert.equal(h.bill().p[1].r,5);
+    await api.manualRole(2,11); assert.equal(h.open().read().players[2].roleIndex,11);
+  }
+});
+
+test('stored v1 and v2 unscored spills keep their original score and remain uncounted after moving',async()=>{
+  for(const version of [1,2]){
+    const h=setup(); h.seedLegacy(true,version);
+    const api=h.open(),s=await api.start();
+    const prev=s.players[1];
+    assert.deepEqual([prev.validCount,prev.confirmedId,h.bill().p[1].r],[1,'old',1]);
+    await assert.rejects(api.adopt(1,'old-spill',s.id));
+    const moved=await api.move(1,'old-spill',0,s.id);
+    assert.deepEqual([moved.players[0].validCount,moved.players[0].provisionalId,h.bill().p[0].r,h.bill().p[1].r],[0,null,5,1]);
+  }
+});
+
+test('a spill cannot carry another role and normal dice or cocked throws cannot masquerade as a spill',async()=>{
+  const h=setup(),api=h.open(),s=await begin(api,'stop');
+  for (const result of [{...spill,roleIndex:10},{...pips,roleIndex:11},{...cocked,roleIndex:11}]) {
+    await assert.rejects(api.record(0,result,'bad',s.id));
+  }
+  assert.equal(api.read().players[0].history.length,0);
 });
 
 test('non-misses stop early, all misses stop at limit, and unlimited free play needs manual confirmation',async()=>{
@@ -170,7 +215,7 @@ test('linked throws update only the designated slot, keep exact settings, and al
 test('stop permits repeated misses and illegible throws, then respects explicit historical corrections',async()=>{
   const h=setup(),api=h.open(),s=await begin(api,'stop');
   for(let i=0;i<12;i++)await api.record(0,miss,'miss'+i,s.id);
-  await api.record(0,spill,'spill',s.id);
+  await api.record(0,cocked,'illegible',s.id);
   const final=await api.record(0,pips,'point',s.id);
   assert.equal(final.players[0].locked,true);
   assert.equal((await api.record(0,pips,'point',s.id)).players[0].history.length,14);

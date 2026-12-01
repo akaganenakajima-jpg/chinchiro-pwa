@@ -387,7 +387,7 @@ export function createSimulation({ random = Math.random, config = {} } = {}) {
     // A die may come to rest beside the wall before its centre passes the
     // in-flight full-clearance threshold. It is outside the bowl nonetheless.
     dice.forEach((body, i) => { if (Math.hypot(body.position.x, body.position.z) > bowl.topRadius) recordEscape(i); });
-    if (escaped) result = { kind: 'shonben', values, label: 'しょんべん', roleIndex: null };
+    if (escaped) result = { kind: 'shonben', values, label: 'ションベン', roleIndex: 11 };
     else if (values.some(value => value === null) || stable < STABLE_SECONDS) result = { kind: 'cocked', values, label: '判定できません', roleIndex: null };
     else result = { kind: 'valid', values, ...classifyDice(values) };
     running = false;

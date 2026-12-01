@@ -8,7 +8,8 @@ import { createRoundUi } from '../src/round-ui.js';
 const rounds = readFileSync(new URL('../rounds.js', import.meta.url), 'utf8');
 const point = { kind: 'valid', values: [2, 2, 4], label: '4の目', roleIndex: 5 };
 const miss = { kind: 'valid', values: [2, 4, 6], label: '目なし', roleIndex: 9 };
-const spill = { kind: 'shonben', values: [2, 4, 6], label: 'しょんべん', roleIndex: null };
+const spill = { kind: 'shonben', values: [null, 4, 6], label: 'ションベン', roleIndex: 11 };
+const cocked = { kind: 'cocked', values: [null, 4, 6], label: '判定できません', roleIndex: null };
 
 async function fixture({data = new Map(), database = memoryRoundDatabase()} = {}) {
   const nodes = new Map(), writes = [];
@@ -64,7 +65,7 @@ test('unlimited play records a candidate, applies only upon confirmation, and wa
 test('finite play counts only valid rolls and stop can finalize early', async () => {
   for (const mode of ['free','stop']) {
     const f=await fixture(); await configure(f,mode,'3'); await choose(f);
-    await roll(f,spill); assert.equal(f.store.read().players[0].validCount,0);
+    await roll(f,cocked); assert.equal(f.store.read().players[0].validCount,0);
     await roll(f,miss); await roll(f,point);
     if (mode==='free') {
       assert.equal(f.store.read().players[0].confirmedId,null); await roll(f,miss);
@@ -72,6 +73,22 @@ test('finite play counts only valid rolls and stop can finalize early', async ()
     } else assert.equal(f.store.read().players[0].roleIndex,5);
     assert.equal(f.ui.reserveThrow(),false); assert.equal(f.store.read().active,0);
   }
+});
+
+test('a spill visibly stops play or can be chosen later in free play',async()=>{
+  const f=await fixture(); await configure(f,'stop'); await choose(f);
+  await roll(f,spill);
+  assert.match(f.get('round-status').textContent,/ションベン.*確定/);
+  assert.equal(f.get('round-count').textContent,'有効 1投');
+  assert.equal(f.ui.canThrow(),false);
+  const reopened=await fixture(f);
+  assert.equal(reopened.get('round-stored-faces').textContent,'ションベン');
+  const g=await fixture(); await configure(g); await choose(g);
+  await roll(g,spill); await roll(g,miss);
+  g.get('round-history').value='ui-1'; await g.get('round-history').fire('change');
+  assert.equal(g.get('round-adopt').disabled,false);
+  await g.get('round-adopt').fire();
+  assert.equal(g.store.read().players[0].roleIndex,11);
 });
 
 test('reopening resumes unfinished and finished turns; unlimited stop finalizes on a point', async () => {

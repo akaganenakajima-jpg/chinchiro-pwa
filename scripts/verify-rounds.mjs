@@ -131,7 +131,7 @@ async function seed(page,kind,values,label,roleIndex) {
     await store.record(round.active,data,id,round.id);
     return id;
   },{kind,values,label,roleIndex});
-  // Write in the second tab: the first tab must apply its real storage-event listener.
+  // A separate writer lets both the game and the calculator receive real cross-tab notifications.
   await game.waitForFunction(id=>Array.from(document.querySelector('#round-history')?.options||[]).some(option=>option.value===id),id);
   report.fixtures.push({kind,values,label,roleIndex});
   return id;
@@ -244,6 +244,8 @@ try {
   start('無制限の自由続投で長押しとボタンの実投。途中確定して初めて精算に反映');
   const ledger=await context.newPage();
   await ledger.goto(index);
+  const fixtureWriter=await context.newPage();
+  await fixtureWriter.goto(index);
   await game.bringToFront();
   const base=(await state()).players[0].roleIndex;
   await realThrow('touch',true);
@@ -265,7 +267,7 @@ try {
   await game.reload();
   const storedFaces=game.locator('#round-stored-faces');
   await storedFaces.waitFor({state:'visible'});
-  assert.equal(await storedFaces.textContent(),scored.values.join('・'));
+  assert.equal(await storedFaces.textContent(),scored.kind==='shonben' ? scored.label : scored.values.join('・'));
   assert.equal(await game.locator('#round-game').isVisible(),false);
   assert.equal(await game.locator('#round-gesture-steps').isVisible(),false);
   assert.match(await game.locator('#round-status').innerText(),/確定/);
@@ -279,11 +281,11 @@ try {
   const manual=10;
   await realThrow('touch',true,false,()=>role(ledger,1,manual));
   let protectedThrow=(await state()).players[1];
-  for(let i=0;i<3 && protectedThrow.history.at(-1).kind!=='valid';i++){
+  for(let i=0;i<3 && protectedThrow.history.at(-1).roleIndex===null;i++){
     await realThrow('touch',true,false,()=>role(ledger,1,manual));
     protectedThrow=(await state()).players[1];
   }
-  assert.equal(protectedThrow.history.at(-1).kind,'valid');
+  assert.notEqual(protectedThrow.history.at(-1).roleIndex,null);
   assert.deepEqual([protectedThrow.roleIndex,protectedThrow.confirmedId,protectedThrow.provisionalId],[manual,null,null]);
   await details('#round-manage');
   await clickConfirm('#round-undo',false);
@@ -291,26 +293,25 @@ try {
   await clickConfirm('#round-undo');
   await waitHistory(1,protectedThrow.history.length-1);
   pass();
-  start('3投制・出目ストなしで最終有効投だけを確定。しょんべんと斜めは回数外');
+  start('3投制で判定不能は回数外、ションベンは1投に数え、上限で精算に反映');
   await reset();
   await configure('free',3);
   await choose(0);
   const baseA=(await state()).players[0].roleIndex;
   await details('#round-manage');
-  for(const [kind,label] of [['shonben','しょんべん'],['cocked','判定できません']]){
-    const id=await seed(ledger,kind,[null,3,4],label,null);
-    await game.locator('#round-history').selectOption(id);
-    assert.equal(await game.locator('#round-adopt').isDisabled(),true);
-    const p=(await state()).players[0];
-    assert.deepEqual([p.roleIndex,p.provisionalId,p.validCount,p.locked],[baseA,null,0,false]);
-  }
-  const pin=await seed(ledger,'valid',[1,1,1],'ピンゾロ',0);
-  const four=await seed(ledger,'valid',[2,2,4],'4の目',5);
+  const cockedId=await seed(fixtureWriter,'cocked',[null,3,4],'判定できません',null);
+  await game.locator('#round-history').selectOption(cockedId);
+  assert.equal(await game.locator('#round-adopt').isDisabled(),true);
+  const retry=(await state()).players[0];
+  assert.deepEqual([retry.roleIndex,retry.provisionalId,retry.validCount,retry.locked],[baseA,null,0,false]);
+  const pin=await seed(fixtureWriter,'valid',[1,1,1],'ピンゾロ',0);
+  const four=await seed(fixtureWriter,'valid',[2,2,4],'4の目',5);
   const beforeLast=(await state()).players[0];
   assert.deepEqual([beforeLast.roleIndex,beforeLast.confirmedId,beforeLast.validCount],[baseA,null,2]);
-  const third=await seed(ledger,'valid',[1,3,5],'目なし',9);
+  const third=await seed(fixtureWriter,'shonben',[null,3,4],'ションベン',11);
   const limited=(await state()).players[0];
-  assert.deepEqual([limited.roleIndex,limited.confirmedId,limited.locked],[9,third,true]);
+  assert.deepEqual([limited.roleIndex,limited.confirmedId,limited.validCount,limited.locked],[11,third,3,true]);
+  await selected('#rows .person:first-child select',11,ledger);
   assert.equal(await game.locator('#round-next').isVisible(),true);
   pass();
   start('過去を採用し、同名の別席へ振替。移動先は確定操作まで仮役');
@@ -328,34 +329,39 @@ try {
   await details('#round-manage');
   await verifyHistoryLayout();
   pass();
-  start('無制限の出目ストで目なしは続投、有効な通常役で確定。任意の投数も設定可能');
+  start('無制限の出目ストで目なしは続投、ションベンでその場で確定して割り勘に反映');
   await reset();
   await configure('free',12);
   await choose(0);
   await reset();
   await configure('stop','unlimited');
   await choose(0);
-  await seed(ledger,'valid',[1,3,5],'目なし',9);
+  await seed(fixtureWriter,'valid',[1,3,5],'目なし',9);
   assert.equal((await state()).players[0].confirmedId,null);
-  const straight=await seed(ledger,'valid',[4,5,6],'シゴロ',2);
-  assert.deepEqual([(await state()).players[0].confirmedId,(await state()).players[0].roleIndex],[straight,2]);
+  const spill=await seed(fixtureWriter,'shonben',[1,6,5],'ションベン',11);
+  const stopped=(await state()).players[0];
+  assert.deepEqual([stopped.confirmedId,stopped.roleIndex,stopped.validCount,stopped.locked],[spill,11,2,true]);
+  await selected('#rows .person:first-child select',11,ledger);
+  assert.match(await game.locator('#round-status').innerText(),/ションベン/);
+  assert.equal(await game.locator('#throw').isDisabled(),true);
+  await capture('round-shonben-stop-402x874.png');
   pass();
   start('2投制・出目ストで、全投が目なしなら上限で確定。通常役は1投で確定');
   await reset();
   await configure('stop',2);
   await choose(0);
   const baseAfterMove=(await state()).players[0].roleIndex;
-  await seed(ledger,'valid',[1,3,5],'目なし',9);
+  await seed(fixtureWriter,'valid',[1,3,5],'目なし',9);
   const miss=(await state()).players[0];
   assert.deepEqual([miss.locked,miss.confirmedId,miss.roleIndex],[false,null,baseAfterMove]);
-  await seed(ledger,'valid',[2,4,6],'目なし',9);
+  await seed(fixtureWriter,'valid',[2,4,6],'目なし',9);
   assert.equal((await state()).players[0].roleIndex,9);
   assert.equal((await state()).players[0].locked,true);
   await choose(1);
-  const finalPin=await seed(ledger,'valid',[1,1,1],'ピンゾロ',0);
+  const finalPin=await seed(fixtureWriter,'valid',[1,1,1],'ピンゾロ',0);
   assert.deepEqual([(await state()).players[1].confirmedId,(await state()).players[1].locked],[finalPin,true]);
   await choose(2);
-  const finalFour=await seed(ledger,'valid',[2,2,4],'4の目',5);
+  const finalFour=await seed(fixtureWriter,'valid',[2,2,4],'4の目',5);
   assert.equal((await state()).players[2].confirmedId,finalFour);
   pass();
   start('別タブの手修正、最終席から精算表に戻り合計20,000円と500円単位を確認');

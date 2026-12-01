@@ -39,7 +39,8 @@
     else window.localStorage.setItem(key,value);
   }
   const freshId = () => window.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-  const isRole = value => Number.isInteger(value) && value >= 0 && value <= 10;
+  const spillRole = 11;
+  const isRole = value => Number.isInteger(value) && value >= 0 && value <= spillRole;
 
   function account() {
     const raw = readRaw(accountKey);
@@ -123,8 +124,11 @@
         return {
           slot, name:person.name, roleIndex:person.r, selectedId:confirmedId, confirmedId, editRevision:editRevision(turn),
           validCount:validCount(turn), provisionalId:latest?.id ?? null, provisionalRoleIndex:latest?.roleIndex ?? null,
-          locked:locked(round,turn), history:turn.history.map(entry =>
-            entry.roleIndex === 1 && entry.label === 'ゾロ目' ? {...entry, label:'アラシ'} : entry),
+          locked:locked(round,turn), history:turn.history.map(entry => {
+            if (entry.roleIndex === 1 && entry.label === 'ゾロ目') return {...entry, label:'アラシ'};
+            if (entry.kind === 'shonben' && entry.roleIndex === null) return {...entry, label:'ションベン'};
+            return entry;
+          }),
         };
       }),
     };
@@ -259,7 +263,7 @@
     });
   }
   function pick(turn, entry, person) {
-    if (entry.kind !== 'valid') throw Error('この投球には精算に使える役がありません。');
+    if (!isRole(entry.roleIndex)) throw Error('この投球には精算に使える役がありません。');
     turn.choices = turn.choices.filter(id => id !== entry.id);
     turn.choices.push(entry.id);
     if (turn.automaticId === entry.id) turn.automaticId = null;
@@ -280,7 +284,7 @@
     }
   }
   function append(round,turn,entry,person,eligible) {
-    entry.counted = eligible && entry.kind === 'valid';
+    entry.counted = eligible && isRole(entry.roleIndex);
     entry.candidate = entry.counted;
     turn.history.push(entry);
     if (entry.candidate) autoConfirm(round,turn,person);
@@ -296,12 +300,16 @@
   }
   function entryFor(id, result) {
     const {kind, values, label, roleIndex} = result || {};
-    if (typeof id !== 'string' || !id || !['valid','cocked','shonben'].includes(kind) ||
+    const ordinary = kind === 'valid' && isRole(roleIndex) && roleIndex !== spillRole;
+    const spill = kind === 'shonben' && (roleIndex === spillRole || roleIndex === null);
+    const unreadable = kind === 'cocked' && roleIndex === null;
+    if (typeof id !== 'string' || !id || !(ordinary || spill || unreadable) ||
       !Array.isArray(values) || values.length !== 3 || !values.every(n => (kind !== 'valid' && n === null) || (Number.isInteger(n) && n >= 1 && n <= 6)) ||
-      typeof label !== 'string' || (kind === 'valid' ? !isRole(roleIndex) : roleIndex !== null)) {
+      typeof label !== 'string') {
       throw Error('この投球結果を保存できませんでした。');
     }
-    return {id, kind, values:[...values], label, roleIndex};
+    // Only newly recorded spills score. Older entries with a null role keep their original ruling.
+    return {id, kind, values:[...values], label:spill ? 'ションベン' : label, roleIndex:spill ? spillRole : roleIndex};
   }
   window.ChinchiroRounds = Object.freeze({
     readBill: account,
@@ -446,7 +454,7 @@
         edited(round.turns[from]);
         const target = round.turns[to];
         append(round,target,entry,bill.p[to],!locked(round,target));
-        if (entry.kind === 'valid') edited(target);
+        if (isRole(entry.roleIndex)) edited(target);
       });
     },
   });

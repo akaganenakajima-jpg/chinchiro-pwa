@@ -109,9 +109,26 @@ test('stored 500 yen settings survive reload and copied results include the sele
   }
 });
 
+test('new shonben scores between no point and hifumi and saved hifumi stays hifumi', async () => {
+  for (const file of ['index.html','preview/index.html']) {
+    const saved={total:17100,unit:100,n:3,p:Array.from({length:20},(_,i)=>({name:'席'+i,r:[10,9,11][i]??5}))};
+    const app=load(file,saved);
+    assert.deepEqual(Array.from(vm.runInContext('calc()',app.ctx)), [6000,5400,5700]);
+    let copied;
+    app.ctx.document.getElementById=()=>({});
+    app.ctx.navigator={clipboard:{writeText:async text=>{copied=text;}}};
+    const handler=app.html.match(/\$\('copy'\)\.onclick=(async\(\)=>\{[\s\S]*?\});\$\('rules'\)/)[1];
+    await vm.runInContext(`(${handler})()`,app.ctx);
+    assert.match(copied,/席0：ヒフミ 6,000円\n席1：目なし 5,400円\n席2：ションベン 5,700円/);
+    const equal=app.calculate(1001,500,[11,11,11]);
+    const rotated=vm.runInContext('rotateShare(11);calc()',app.ctx);
+    assert.deepEqual(Array.from(rotated), [equal[2],equal[0],equal[1]]);
+  }
+});
+
 test('all-free and divisible equal roles retain their existing semantics', () => {
   const app=load();
-  for(let role=0;role<=10;role++)for(const unit of [1,10,100,500,1000]){
+  for(let role=0;role<=11;role++)for(const unit of [1,10,100,500,1000]){
     const a=app.calculate(20000,unit,[role,role,role,role]);
     if(role===0)assert.equal(a,null);
     else assert.deepEqual(Array.from(a),[5000,5000,5000,5000]);
@@ -157,17 +174,18 @@ test('finer unit advice selects the coarsest tied best result without changing t
 
 test('both pages agree and preserve totals, pinzoro, rank and integer payments over randomized cases', () => {
   const app = load(), preview = load('preview/index.html');
+  const weights = [0,10,15,18,24,30,36,42,48,54,60,57];
   let seed = 123456789;
   const random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   for (let n=2;n<=20;n++) for (const unit of [1,10,100,500,1000]) for (let k=0;k<40;k++) {
     const total = k<6 ? [0,1,9,101,20003,100000000][k] : Math.floor(random()*100000001);
-    const roles = Array.from({length:n}, () => Math.floor(random()*11));
+    const roles = Array.from({length:n}, () => Math.floor(random()*weights.length));
     const a = app.calculate(total,unit,roles), b = preview.calculate(total,unit,roles);
     if (roles.every(r=>r===0)) { assert.equal(a,null); assert.equal(b,null); continue; }
     assert.deepEqual(Array.from(a),Array.from(b));
     assert.equal(a.reduce((x,y)=>x+y,0),total);
     a.forEach((x,i)=>{ assert.ok(Number.isSafeInteger(x)&&x>=0); if(roles[i]===0)assert.equal(x,0); });
-    for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(roles[i]<roles[j]) assert.ok(a[i]<=a[j], 'role payment order must not reverse');
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(weights[roles[i]]<weights[roles[j]]) assert.ok(a[i]<=a[j], 'role payment order must not reverse');
     for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(roles[i]===roles[j]) assert.ok(Math.abs(a[i]-a[j])<=unit,'equal roles differ by at most one selected unit');
     if(total%unit===0)a.forEach(x=>assert.equal(x%unit,0));
   }

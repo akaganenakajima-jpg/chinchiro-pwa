@@ -87,6 +87,17 @@ async function loadUi() {
   return { context, element, launches, holds, projections, timers, frames, docHandlers, windowHandlers, director, media };
 }
 
+test('a spill announces the settled role and its weight; a cocked roll can be retried', async () => {
+  const ui = await loadUi();
+  ui.context.actions.finish({ kind: 'shonben', values: [null, 6, 5], label: 'ションベン', roleIndex: 11 });
+  assert.equal(ui.element('phase').textContent, '出目が決まりました');
+  assert.equal(ui.element('result-title').textContent, 'ションベン');
+  assert.match(ui.element('result-detail').textContent, /1\.9倍/);
+  assert.doesNotMatch(ui.element('result-detail').textContent, /もう一度|振り直/);
+  ui.context.actions.finish({ kind: 'cocked', values: [null, 6, 5] });
+  assert.equal(ui.element('phase').textContent, '振り直せます');
+});
+
 test('button, long press, drag and release keep the fixed physical height', async () => {
   const ui=await loadUi();
   const fixedHeight=DIMENSIONS_MM.holdHeight / MM_PER_UNIT;

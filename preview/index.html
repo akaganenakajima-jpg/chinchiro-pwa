@@ -4,7 +4,10 @@ body{padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-r
 
 html,body{height:100%;overflow:hidden}body{padding:0}.shell{height:100vh;height:100dvh;max-width:500px;margin:auto;display:flex;flex-direction:column;overflow:hidden}.app-header{flex:none;background:#205b49;color:white;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 9px}.app-header h1{margin:0;font-size:20px}.app-header span{font-size:11px;opacity:.85}main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:none;padding:10px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));margin:0}.app-footer{flex:none;display:block;margin:0;background:#fff;border-top:1px solid #b7c8c0;padding:6px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left))}.app-footer #sum{margin:0 0 6px;font-size:19px}.actions{display:flex;gap:8px}.actions button{flex:1}.actions #reset{background:white;color:#205b49}.actions button:disabled{opacity:.45}
 .rounding{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;margin-top:8px}.rounding select{height:44px}.app-nav{display:flex;flex:none;gap:8px;padding:4px 12px;background:#fff;border-bottom:1px solid #dbe4df}.app-nav a,.app-nav span{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;border-radius:8px;font-size:14px;text-decoration:none;color:#205b49}.app-nav span{background:#e8f0ec;font-weight:700}.app-nav a:focus-visible{outline:2px solid #205b49}html,body{touch-action:pan-x pan-y}.adjustments{display:grid;gap:8px}.adjustments:empty{display:none}#rounding-note{overflow-wrap:anywhere}.adjustments button{min-height:44px;height:auto;padding:6px 8px;color:#205b49;background:#fff;font-weight:600;overflow-wrap:anywhere}.adjustments button:focus-visible{outline:2px solid #205b49;outline-offset:2px}</style><div class="shell"><header class="app-header"><h1>🎲 チンチロ割り勘</h1><span>親なし・ピンゾロ無料</span></header><nav class="app-nav" aria-label="アプリのページ"><span aria-current="page">割り勘</span><a href="./dice.html?mode=split">名前順に振る ↗</a></nav><main><div class="top"><label>会計総額<input id="total" type="number" min="0" inputmode="numeric"></label><label>人数<select id="count"></select></label><div><label>均等割り</label><div id="base"></div></div></div><div class="rounding"><label for="unit">精算単位</label><select id="unit"><option value="1">1円単位</option><option value="10">10円単位</option><option value="100">100円単位</option><option value="500">500円単位</option><option value="1000">1,000円単位</option></select></div><div class="person head"><span>順位</span><span>名前</span><span>出目</span><span class="money">負担額</span></div><div id="rows"></div><p id="score-progress" role="status" style="font-size:12px;margin:8px 0" hidden></p><p id="save-status" role="alert" hidden></p><p id="rounding-note" role="status" style="font-size:12px;line-height:1.5;margin:8px 0"></p><div class="adjustments" id="adjustments"></div><details><summary>倍率・ルール</summary><div id="rules"></div>倍率に近い額を指定単位で按分し、同じ役の同額を優先。同点の調整は下位役を優先。指定単位では揃わない場合は同役に最大1単位の差が生じます。「名前順に振る」で投げた出目が反映されます。ここで役を選び直すこともできます。同じ役で差が出たときは、端数の担当を交代できます。より細かい単位で差が縮む場合は、その単位を選べます。総額の単位未満の端数は別に調整します。全員ピンゾロは振り直し。仮想精算用。負担上限なし。</details></main><footer class="app-footer"><div id="sum" aria-live="polite"></div><div class="actions"><button id="reset">リセット</button><button id="copy">結果コピー</button></div></footer></div><script src="./rounds.js"></script><script>
-const roles=[['ピンゾロ',0],['アラシ',10],['シゴロ',15],['6の目',18],['5の目',24],['4の目',30],['3の目',36],['2の目',42],['1の目',48],['目なし',54],['ヒフミ',60]];const $=id=>document.getElementById(id);let state={total:20000,unit:1,n:4,p:Array.from({length:20},(_,i)=>({name:String.fromCharCode(65+i),r:5}))};function readSavedBill(){
+const roles=[['ピンゾロ',0],['アラシ',10],['シゴロ',15],['6の目',18],['5の目',24],['4の目',30],['3の目',36],['2の目',42],['1の目',48],['目なし',54],['ヒフミ',60],['ションベン',57]];
+// Array indexes are stored role IDs. Increasing payment weight gives the display and settlement order.
+const rankedRoles=roles.map((_,id)=>id).sort((a,b)=>roles[a][1]-roles[b][1]);
+const $=id=>document.getElementById(id);let state={total:20000,unit:1,n:4,p:Array.from({length:20},(_,i)=>({name:String.fromCharCode(65+i),r:5}))};function readSavedBill(){
   try{
     const store=typeof window==='undefined' ? null : window.ChinchiroRounds;
     const saved=store?.readBill ? store.readBill() : JSON.parse(localStorage.getItem('chinchiro'));
@@ -22,7 +25,8 @@ function allocate(unit){
   if(!weightSum)return null;
   const whole=Math.floor(state.total/unit);
   const groups=[];
-  for(let role=1;role<roles.length;role++){
+  for(const role of rankedRoles){
+    if(role===0)continue;
     const members=p.map((x,i)=>x.r===role?i:-1).filter(i=>i>=0);
     if(members.length)groups.push({role,members,weight:roles[role][1],base:Math.floor(whole*roles[role][1]/weightSum)});
   }
@@ -59,9 +63,9 @@ function allocate(unit){
       if(remainder%g.members.length||!g.members.every(i=>amounts[i]===amounts[g.members[0]]))continue;
       const trial=[...amounts];
       g.members.forEach(i=>{trial[i]+=remainder/g.members.length;});
-      if(p.some((x,i)=>p.some((y,j)=>x.r<y.r&&trial[i]>trial[j])))continue;
+      if(weights.some((weight,i)=>weights.some((other,j)=>weight<other&&trial[i]>trial[j])))continue;
       const cost=trial.reduce((sum,x,i)=>sum+(x*weightSum-state.total*weights[i])**2,0);
-      if(!chosen||cost<chosen.cost||cost===chosen.cost&&g.role>chosen.role)chosen={trial,cost,role:g.role};
+      if(!chosen||cost<chosen.cost||cost===chosen.cost&&g.weight>chosen.weight)chosen={trial,cost,weight:g.weight};
     }
     if(!chosen&&groups.every(g=>g.members.every(i=>amounts[i]===amounts[g.members[0]]))){
       // Sometimes no single group divides the remainder (e.g. 2 + 3 people
@@ -227,13 +231,13 @@ function render(){
       name.setAttribute('aria-label',(slot+1)+'人目の名前');
       name.oninput=()=>changeBill({name:{slot,value:name.value}});
       const role=document.createElement('select');
-      roles.forEach(([label],index)=>role.add(new Option(label,index)));
+      rankedRoles.forEach(id=>role.add(new Option(roles[id][0],id)));
       role.onchange=()=>setPlayerRole(slot,Number(role.value));
       row.append(document.createElement('span'),name,role,document.createElement('div'));
       rows.append(row);
     }
     const [rank,name,role]=row.children;
-    rank.textContent=1+players.filter(other=>other.r<player.r).length;
+    rank.textContent=1+players.filter(other=>roles[other.r][1]<roles[player.r][1]).length;
     if(document.activeElement!==name && name.value!==player.name)name.value=player.name;
     role.setAttribute('aria-label',(player.name||((slot+1)+'人目'))+'の出目');
     role.value=player.r;
@@ -337,5 +341,5 @@ document.querySelector('.app-nav a').addEventListener('click',async event=>{
   location.assign(target);
 });
 if(memoryOnly)showSaveError('この画面で計算できます。設定の保存はブラウザで制限されています。');
-$('copy').onclick=async()=>{let a=calc();if(!a)return;let t=state.p.slice(0,state.n).map((x,i)=>x.name+'：'+roles[x.r][0]+' '+yen(a[i])).join('\n')+'\n精算単位 '+yen(state.unit)+'\n合計 '+yen(state.total)+(settlementNotice?'\n'+settlementNotice:'');try{await navigator.clipboard.writeText(t);$('copy').textContent='コピー済み'}catch{prompt('結果をコピー',t)}};$('rules').textContent=roles.map(r=>r[0]+'：'+(r[1]===10?'1/3':r[1]/30)).join(' ／ ');render();
+$('copy').onclick=async()=>{let a=calc();if(!a)return;let t=state.p.slice(0,state.n).map((x,i)=>x.name+'：'+roles[x.r][0]+' '+yen(a[i])).join('\n')+'\n精算単位 '+yen(state.unit)+'\n合計 '+yen(state.total)+(settlementNotice?'\n'+settlementNotice:'');try{await navigator.clipboard.writeText(t);$('copy').textContent='コピー済み'}catch{prompt('結果をコピー',t)}};$('rules').textContent=rankedRoles.map(id=>{const [label,weight]=roles[id];return label+'：'+(weight===10?'1/3':weight/30)}).join(' ／ ');render();
 </script><script src="./pwa.js" defer></script></html>
