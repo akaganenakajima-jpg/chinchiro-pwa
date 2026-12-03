@@ -20,7 +20,12 @@ test('game is self-contained and provides a non-WebGL fallback', async () => {
   assert.match(html, /id="scene-error"/);
   assert.match(html, /href="\.\/index\.html"/);
   assert.match(html, /src="\.\/assets\/dice\.bundle\.js"/);
-  assert.doesNotMatch(html, /(?:src|href)="https?:/);
+  const externalReferences = (html.match(/<[a-z][^>]*>/gi) ?? [])
+    .filter(tag => /(?:src|href)="(?:https?:)?\/\//i.test(tag));
+  assert.equal(externalReferences.length, 1);
+  assert.match(externalReferences[0], /^<link\b/);
+  assert.match(externalReferences[0], /\brel="canonical"/);
+  assert.match(externalReferences[0], /\bhref="https:\/\/chinchiro-warikan\.pages\.dev\/dice"/);
 });
 
 test('throw controls and result are usable without a pointer', async () => {

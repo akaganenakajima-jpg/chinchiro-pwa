@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja" data-reading-page>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#205b49">
+  <title>チンチロ割り勘の使い方｜2万円を4人で割る例つき｜割り勘ゲームズ</title>
+  <meta name="description" content="割り勘ゲームズの「チンチロ割り勘」の使い方。参加者と会計を入れて、サイコロの出目で飲み会の割り勘を決める手順と、役ごとの倍率を紹介します。">
+  <link rel="canonical" href="https://chinchiro-warikan.pages.dev/guide">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="割り勘ゲームズ">
+  <meta property="og:title" content="チンチロ割り勘の使い方｜2万円を4人で割る例つき｜割り勘ゲームズ">
+  <meta property="og:description" content="割り勘ゲームズの「チンチロ割り勘」の使い方。参加者と会計を入れて、サイコロの出目で飲み会の割り勘を決める手順と、役ごとの倍率を紹介します。">
+  <meta property="og:url" content="https://chinchiro-warikan.pages.dev/guide">
+  <meta property="og:image" content="https://chinchiro-warikan.pages.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/icon.png" type="image/png">
+  <link rel="stylesheet" href="/info.css">
+  <script src="/pwa.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="/">割り勘ゲームズ</a>
+      <nav class="site-nav" aria-label="サイト内のページ">
+        <a href="/">割り勘</a>
+        <a href="/guide" aria-current="page">使い方</a>
+        <a href="/feedback">ご要望・不具合</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>チンチロ割り勘の使い方</h1>
+    <p>チンチロ割り勘は、参加者同士の割り勘を計算する無料のWebアプリです。ちんちろの出目に応じて、飲み会の会計の負担額を決めます。2〜20人・登録不要で使えます。</p>
+    <p>送金や賞金の機能はありません。計算した金額は、その場で参加者どうしが精算します。</p>
+    <p><a class="primary-link" href="/">アプリを開く</a></p>
+
+    <section>
+      <h2>使い方は4ステップ</h2>
+      <ol>
+        <li>割り勘画面で、参加者名と会計総額を入力します。</li>
+        <li>「名前順に振る」を開き、1人あたりの投数と、出目ストの有無を決めます。</li>
+        <li>名簿から投げる人を選び、器のサイコロを長押しでつかみます。</li>
+        <li>落とす位置を決めて静かに離すか、投げたい方向へスワイプして離します。確定した役が、その人の割り勘に反映されます。次の人への交代は手動です。</li>
+      </ol>
+      <p>ゲームだけを試したいときは、<a href="/dice">サイコロの投球画面</a>を使えます。こちらは単独の投球画面です。割り勘に反映するときは、<a href="/">割り勘画面</a>の「名前順に振る」から開いてください。</p>
+    </section>
+
+    <section>
+      <h2>投数と出目ストとは</h2>
+      <ul>
+        <li><strong>投数：</strong>1人あたりに投げられる回数です。出目ストなしの場合、設定した回数に達したときの最後の出目が、その人のスコアになります。</li>
+        <li><strong>出目スト：</strong>ありにすると、目なし以外の役が出た時点でその出目に決まります。有限回で最後まで目なしが続いた場合は、目なしになります。</li>
+        <li><strong>無制限・出目ストなし：</strong>本人が「この出目で確定」を押した時点の出目になります。</li>
+      </ul>
+      <p>途中で「この出目で確定」を押して、出目を確定することもできます。ションベンも1投に数え、出目ストありならその場で確定します。サイコロが斜めに止まって上面が読めないときは、投数に含めず振り直しです。</p>
+    </section>
+
+    <section>
+      <h2>役と負担倍率</h2>
+      <table>
+        <caption>このアプリの負担倍率。4の目を1.0倍とした比率です。</caption>
+        <thead>
+          <tr><th scope="col">役</th><th scope="col">負担倍率</th></tr>
+        </thead>
+        <tbody>
+          <tr data-role="0"><th scope="row">ピンゾロ</th><td>無料（0倍）</td></tr>
+          <tr data-role="1"><th scope="row">アラシ</th><td>1/3倍</td></tr>
+          <tr data-role="2"><th scope="row">シゴロ</th><td>0.5倍</td></tr>
+          <tr data-role="3"><th scope="row">6の目</th><td>0.6倍</td></tr>
+          <tr data-role="4"><th scope="row">5の目</th><td>0.8倍</td></tr>
+          <tr data-role="5"><th scope="row">4の目</th><td>1.0倍</td></tr>
+          <tr data-role="6"><th scope="row">3の目</th><td>1.2倍</td></tr>
+          <tr data-role="7"><th scope="row">2の目</th><td>1.4倍</td></tr>
+          <tr data-role="8"><th scope="row">1の目</th><td>1.6倍</td></tr>
+          <tr data-role="9"><th scope="row">目なし</th><td>1.8倍</td></tr>
+          <tr data-role="11"><th scope="row">ションベン</th><td>1.9倍</td></tr>
+          <tr data-role="10"><th scope="row">ヒフミ</th><td>2.0倍</td></tr>
+        </tbody>
+      </table>
+      <p class="note">ピンゾロは1のゾロ目、アラシは2〜6のゾロ目、シゴロは4・5・6、ヒフミは1・2・3です。2個が同じ目なら残り1個の目で判定し、どの役にも当てはまらなければ目なしです。器の外にこぼれるとションベンです。</p>
+      <p>役の強さは、ヒフミ ＜ ションベン ＜ 目なしです。会計総額は全員の倍率に合わせて比例配分され、倍率が小さい役ほど負担額も小さくなります。均等割りの金額に、そのまま倍率を掛ける方式ではありません。</p>
+      <p>全員がピンゾロになった場合は振り直しです。負担額の上限は設けていないため、遊ぶ前に参加者どうしでルールを確認してください。</p>
+    </section>
+
+    <section>
+      <h2>計算例</h2>
+      <div class="card">
+        <p>2万円を4人（A、B、C、D）で分けます。A、B、Cの3人がシゴロ、Dが4の目だったとします。</p>
+        <p>倍率の合計は、0.5×3人＋1.0＝2.5です。</p>
+        <ul>
+          <li>シゴロ：20,000円×0.5÷2.5＝各4,000円</li>
+          <li>4の目：20,000円×1.0÷2.5＝8,000円</li>
+        </ul>
+        <p><strong>4,000円×3人＋8,000円＝20,000円</strong></p>
+        <p>会計総額とぴったり一致します。</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>端数が出たときの扱い</h2>
+      <p>精算単位は、1円・10円・100円・500円・1,000円から選べます。倍率と総額に沿って、同じ役の人が同額になる配分を優先します。</p>
+      <p>指定した単位で同額にできないときや、単位に満たない端数があるときは、その理由が画面とコピー文に表示されます。</p>
+      <p>同じ役で差が出たときは、次に端数を払う人を確認して「端数の担当を交代」を押せます。細かい単位で差が縮む場合は、画面に表示される候補の単位を選ぶこともできます。</p>
+    </section>
+
+    <section>
+      <h2>間違えたときの直し方</h2>
+      <p>「投球履歴・修正」から、過去の役の採用、直近の投球の取り消し、他の人への移動ができます。割り勘画面の出目を直接編集することもできます。</p>
+      <p>投球中に役を直した場合、後から止まった投球は履歴に残り、手入力した役で精算します。</p>
+    </section>
+
+    <section>
+      <h2>精算結果とデータの扱い</h2>
+      <p>「結果コピー」で、参加者ごとの負担額、精算単位、合計をコピーできます。端数があるときは理由も文面に入るので、参加者への説明に使えます。</p>
+      <p>参加者名・会計金額・投球履歴などの入力内容は、この端末のブラウザに保存されます。端末を変えても自動では引き継がれません。</p>
+      <p>この使い方ページは、サービスワーカーの保存が完了した後ならオフラインでも読めます。初回はオンラインで開いてください。</p>
+    </section>
+
+    <section>
+      <h2>ご要望・不具合の連絡</h2>
+      <p>気づいたことは、<a href="/feedback">ご要望・不具合の連絡ページ</a>からお知らせください。</p>
+      <p><a class="primary-link" href="/">アプリを開く</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a href="/">割り勘に戻る</a>
+    <a href="/dice">サイコロだけ試す</a>
+    <a href="/feedback">ご要望・不具合</a>
+  </footer>
+</body>
+</html>

@@ -17,10 +17,22 @@ function worker({script='sw.js', scope=origin+'/chinchiro-pwa/', redirects=false
     if (name === missing && missing) {
       return fallback ? new Response('settlement', {headers:{'Content-Type':'text/html'}}) : new Response('not found', {status:404});
     }
-    const isPage = ['', 'index.html', 'dice.html'].includes(name);
-    const response = new Response(isPage ? (name === 'dice.html' ? 'dice' : 'settlement') : 'asset',
+    const pageBodies = {
+      '': 'settlement',
+      'index.html': 'settlement',
+      'dice.html': 'dice',
+      'guide.html': 'guide',
+      'feedback': 'feedback',
+      'feedback.html': 'feedback',
+    };
+    const isPage = Object.hasOwn(pageBodies, name);
+    const response = new Response(isPage ? pageBodies[name] : 'asset',
       {headers:{'Content-Type':isPage ? 'text/html' : 'application/octet-stream'}});
-    const final = redirects && name === 'index.html' ? scope : redirects && name === 'dice.html' ? scope+'dice' : url.href;
+    const final = redirects && name === 'index.html'
+      ? scope
+      : redirects && name.endsWith('.html')
+        ? scope + name.replace(/\.html$/, '')
+        : url.href;
     Object.defineProperties(response,{redirected:{value:final!==url.href},url:{value:final}});
     return response;
   };
@@ -44,6 +56,12 @@ function worker({script='sw.js', scope=origin+'/chinchiro-pwa/', redirects=false
   vm.runInContext(fs.readFileSync(script,'utf8'), context);
   const dispatch = (type,detail={}) => {
     let pending;
+    if (type === 'fetch' && detail.request && !(detail.request instanceof Request)) {
+      const original = detail.request;
+      const request = new Request(original.url, { method: original.method });
+      Object.defineProperty(request, 'mode', { value: original.mode });
+      detail = { ...detail, request };
+    }
     handlers[type]({...detail,waitUntil:p=>pending=p,respondWith:p=>pending=p});
     return pending;
   };
@@ -130,4 +148,120 @@ test('standard mobile metadata and the tab icon use the same local assets as the
     assert.match(html,/<meta name="mobile-web-app-capable" content="yes"/);
     assert.match(html,/<link rel="icon" href="\.\/icon\.png" type="image\/png"/);
   }
+});
+
+test('guide and its stylesheet are available offline after clean URL redirects', async () => {
+  for (const scope of [origin + '/', origin + '/chinchiro-pwa/']) {
+    for (const redirects of [false, true]) {
+      const app = worker({ scope, redirects });
+      await app.dispatch('install');
+      app.goOffline();
+
+      for (const path of ['guide', 'guide?from=home', 'guide.html', 'guide.html?from=home']) {
+        const response = await app.navigate(path);
+        assert.equal(response.status, 200);
+        assert.equal(response.redirected, false);
+        assert.equal(await response.clone().text(), 'guide');
+      }
+
+      assert.ok(app.entries.has(new URL('info.css', scope).pathname));
+      assert.equal(app.entries.has(new URL('feedback.html', scope).pathname), false);
+      assert.equal(app.entries.has(new URL('feedback', scope).pathname), false);
+    }
+  }
+});
+
+test('feedback uses the network and returns a noindex offline explanation without the form link', async () => {
+  const app = worker({ scope: origin + '/' });
+  await app.dispatch('install');
+
+  const online = await app.navigate('feedback');
+  assert.equal(await online.text(), 'feedback');
+  assert.equal(app.entries.has('/feedback'), false);
+  assert.equal(app.entries.has('/feedback.html'), false);
+
+  app.goOffline();
+  for (const path of ['feedback', 'feedback.html', 'feedback?from=guide']) {
+    const response = await app.navigate(path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('Content-Type'), /^text\/html/);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+
+    const html = await response.text();
+    assert.match(html, /オンラインで開いてください/);
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.doesNotMatch(html, /forms\.gle|docs\.google|<iframe|localStorage|indexedDB/);
+  }
+});
+
+test('worker does not intercept or cache Google Forms', async () => {
+  const app = worker({ scope: origin + '/' });
+  await app.dispatch('install');
+  const count = app.entries.size;
+
+  for (const url of [
+    'https://forms.gle/eBZCNDi3bk2rQDvJ7',
+    'https://docs.google.com/forms/d/e/example/viewform',
+  ]) {
+    const result = app.dispatch('fetch', {
+      request: { method: 'GET', mode: 'navigate', url },
+    });
+    assert.equal(result, undefined);
+  }
+  assert.equal(app.entries.size, count);
+});
+
+test('missing guide prevents activation of the new cache', async () => {
+  const app = worker({
+    scope: origin + '/',
+    redirects: true,
+    missing: 'guide.html',
+  });
+  await assert.rejects(app.dispatch('install'));
+  assert.equal(app.skipped(), false);
+  assert.deepEqual(app.removed, []);
+});
+
+test('public worker has a new cache version', () => {
+  const source = fs.readFileSync('sw.js', 'utf8');
+  assert.match(source, /const CACHE = 'chinchiro-pwa-v4\.6\.1-guide-feedback';/);
+});
+
+test('public PWA registration uses the root worker, bypasses HTTP cache and preserves reading gestures', async () => {
+  const source = fs.readFileSync('pwa.js', 'utf8');
+  const registered = [];
+  const documentEvents = [];
+  let updates = 0;
+
+  vm.runInNewContext(source, {
+    document: {
+      documentElement: {
+        hasAttribute: name => name === 'data-reading-page',
+      },
+      addEventListener: name => documentEvents.push(name),
+      hidden: false,
+    },
+    navigator: {
+      serviceWorker: {
+        controller: null,
+        addEventListener() {},
+        register(url, options) {
+          registered.push({ url, options });
+          return Promise.resolve({
+            update: async () => { updates++; },
+          });
+        },
+      },
+    },
+    location: { reload() {} },
+  });
+
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(registered.length, 1);
+  assert.equal(registered[0].url, '/sw.js');
+  assert.equal(registered[0].options.scope, '/');
+  assert.equal(registered[0].options.updateViaCache, 'none');
+  assert.equal(updates, 1);
+  assert.deepEqual(documentEvents, ['visibilitychange']);
 });

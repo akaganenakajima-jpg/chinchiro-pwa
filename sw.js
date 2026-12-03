@@ -1,7 +1,67 @@
-const CACHE = 'chinchiro-pwa-v4.6.0';
-const FILES = ['./', './index.html', './dice.html', './dice.css', './assets/dice.bundle.js', './pwa.js', './rounds.js', './manifest.json', './icon.png'];
+const CACHE = 'chinchiro-pwa-v4.6.1-guide-feedback';
+const FILES = [
+  './',
+  './index.html',
+  './dice.html',
+  './guide.html',
+  './dice.css',
+  './info.css',
+  './assets/dice.bundle.js',
+  './pwa.js',
+  './rounds.js',
+  './manifest.json',
+  './icon.png',
+];
 const scope = self.registration.scope;
 const dicePath = new URL('./dice', scope).pathname;
+const guidePath = new URL('./guide', scope).pathname;
+const feedbackPaths = new Set([
+  new URL('./feedback', scope).pathname,
+  new URL('./feedback.html', scope).pathname,
+  new URL('./feedback/', scope).pathname,
+]);
+
+function feedbackOfflineResponse() {
+  return new Response(`<!doctype html>
+<html lang="ja" data-reading-page>
+<head>
+  <base href="${scope}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#205b49">
+  <title>ご要望・不具合の連絡｜割り勘ゲームズ</title>
+  <link rel="stylesheet" href="./info.css">
+  <script src="./pwa.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="./">割り勘ゲームズ</a>
+    </div>
+  </header>
+  <main>
+    <h1>オンラインで開いてください</h1>
+    <div class="card">
+      <p>ご要望・不具合の連絡ページに接続できませんでした。Google フォームの利用にはインターネット接続が必要です。</p>
+      <p>接続を確認して、もう一度開いてください。</p>
+      <p><a class="primary-link" href="./feedback">もう一度開く</a></p>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <a href="./">割り勘に戻る</a>
+    <a href="./guide">使い方を見る</a>
+  </footer>
+</body>
+</html>`, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+    },
+  });
+}
 
 async function installFiles() {
   const files = await Promise.all(FILES.map(async file => {
@@ -34,10 +94,23 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate' && feedbackPaths.has(url.pathname)) {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' }))
+        .catch(() => feedbackOfflineResponse())
+    );
+    return;
+  }
+
   event.respondWith(caches.open(CACHE).then(async cache => {
     const navigation = request.mode === 'navigate';
-    const key = navigation && new URL(request.url).pathname === dicePath ? new URL('./dice.html', scope).href : request;
+    const page = url.pathname === dicePath ? './dice.html'
+      : url.pathname === guidePath ? './guide.html'
+      : null;
+    const key = navigation && page ? new URL(page, scope).href : request;
     const cached = await cache.match(key, { ignoreSearch: navigation });
     return cached || fetch(request);
   }));

@@ -8,7 +8,18 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon.png">
   <link rel="stylesheet" href="./dice.css">
-  <title>サイコロを振る · チンチロ</title>
+  <title>チンチロのサイコロ｜器に3個を投げる｜割り勘ゲームズ</title>
+  <meta name="description" content="黒い器の3個のサイコロを長押しでつかみ、スワイプして離すと転がるちんちろの投球画面。割り勘に反映するときは、トップの「名前順に振る」から開きます。">
+  <link rel="canonical" href="https://chinchiro-warikan.pages.dev/dice">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="割り勘ゲームズ">
+  <meta property="og:title" content="チンチロのサイコロ｜器に3個を投げる｜割り勘ゲームズ">
+  <meta property="og:description" content="黒い器の3個のサイコロを長押しでつかみ、スワイプして離すと転がるちんちろの投球画面。割り勘に反映するときは、トップの「名前順に振る」から開きます。">
+  <meta property="og:url" content="https://chinchiro-warikan.pages.dev/dice">
+  <meta property="og:image" content="https://chinchiro-warikan.pages.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <div class="game-shell">
@@ -86,6 +97,7 @@
         <button id="round-reset" class="round-reset" type="button">新しい回を始める</button>
       </details>
       <details class="how-to"><summary>遊び方</summary><p>器を長押しすると3つのサイコロをつかめます。押したまま器の中で手の位置を調整し、離すとその場所から落下。止めて離すと真下へ、素早く動かして離すとその方向へ勢いを付けて投げられます。</p><p>高さは器の内底からサイコロの中心までの距離です。長押しでもボタンでも同じ高さから振ります。</p><p>3つとも器に入ったあと、ぶつかった反動で1つでも外にこぼれると「ションベン」です。負担倍率は目なしが1.8倍、ションベンが1.9倍、ヒフミが2倍です。斜めに止まって出目が読めないときは振り直せます。「名前順に振る」では、確定した役がその人の割り勘に反映されます。</p></details>
+      <a class="round-link" href="/guide">使い方・役と負担倍率 <span aria-hidden="true">›</span></a>
     </main>
     <footer id="round-guide" class="game-footer"><div id="round-gesture-steps" class="gesture-guide"><span>長押しでつかむ</span><span aria-hidden="true">→</span><span>動かす</span><span aria-hidden="true">→</span><span>離す</span></div><p id="round-gesture-note">手を止めて離すと落下。スワイプして離すと投げられます。</p></footer>
   </div>
