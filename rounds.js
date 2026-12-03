@@ -79,6 +79,9 @@
     if (!modes.includes(mode)) throw Error('投球ルールを選んでください。');
     return mode;
   }
+  function validLimit(limit) {
+    if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) throw Error('投数を正の整数で指定してください。');
+  }
   function checkSlot(bill, slot) {
     if (!Number.isInteger(slot) || slot < 0 || slot >= bill.n) throw Error('この参加者は現在の割り勘に含まれていません。');
   }
@@ -368,11 +371,24 @@
       return edit(round => {
         checkSession(round,sessionId);
         validMode(mode);
-        if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) throw Error('投数を正の整数で指定してください。');
+        validLimit(limit);
         if (round.configured && (round.limit !== limit || round.mode !== mode)) throw Error('ルールを変更するには新しい回を始めてください。');
         round.mode = mode;
         round.limit = limit;
         round.configured = true;
+      });
+    },
+    changeRules({mode,limit},sessionId,slot) {
+      return edit((round,bill) => {
+        checkSession(round,sessionId); validMode(mode); validLimit(limit); checkSlot(bill,slot);
+        if (round.turns.some(turn => turn.history.length > 0)) throw Error('もう投球が始まっています。ルールを変えるには新しい回を始めてください。');
+        Object.assign(round, {mode, limit, configured:true, active:slot});
+      });
+    },
+    restart({mode,limit},sessionId,slot) {
+      return transact((round,bill) => {
+        checkSession(round,sessionId); validLimit(limit); checkSlot(bill,slot);
+        return Object.assign(createRound(bill,mode), {limit, configured:true, active:slot});
       });
     },
     setPlayer(slot,sessionId) {

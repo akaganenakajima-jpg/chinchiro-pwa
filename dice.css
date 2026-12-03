@@ -83,3 +83,4 @@ html { scroll-padding-block: calc(64px + env(safe-area-inset-top, 0px)) calc(74p
 .round-roster button[aria-current="true"] span { color: rgba(255,255,255,.85); }
 .round-rule-line { display: inline-flex; align-items: center; gap: 6px; }
 .round-panel button.round-rules-edit { min-height: 32px; padding: 0 8px; border: 0; background: transparent; color: var(--green); text-decoration: underline; }
+.round-panel button.round-rules-cancel { width: 100%; margin-top: 8px; border: 0; background: transparent; color: var(--green); }

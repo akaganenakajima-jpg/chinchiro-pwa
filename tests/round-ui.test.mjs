@@ -217,7 +217,7 @@ test('rule changes and restarts are single store writes that refuse rounds someo
   assert.equal(changed.id,id); assert.equal(changed.mode,'stop'); assert.equal(changed.limit,2); assert.equal(changed.active,1);
   await assert.rejects(f.store.changeRules({mode:'free',limit:0},id,0));
   await assert.rejects(f.store.changeRules({mode:'free',limit:null},'other',0));
-  await f.store.setPlayer(3,id); await roll(f,miss);
+  await f.store.setPlayer(3,id); f.ui.refresh(); await roll(f,miss);
   await f.store.patchBill({n:2}); assert.equal(f.store.read().players.length,2);
   await assert.rejects(f.store.changeRules({mode:'free',limit:null},id,0),/投球が始まって/);
   const fresh=await f.store.restart({mode:'free',limit:3},id,1);

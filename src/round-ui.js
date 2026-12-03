@@ -2,7 +2,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   const el = id => document.getElementById('round-' + id);
   let round = null, throwInHand = null, busy = false;
   let error = '', notice = '', historyId = '', historyOwner = '';
-  let editingRules = false, lastSceneId = null;
+  let editingRules = false, lastSceneId = null, focusChip = false, stale = false;
   const player = () => round?.players[round.active];
   const rulesOpen = () => !!round?.players.every(p => p.history.length === 0);
   function nextOpen(r, from) {
@@ -51,6 +51,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     node.disabled = !editing();
     node.addEventListener('click', () => {
       if (!editing() || editingRules || p.slot === round.active) return;
+      focusChip = true;
       return update(() => store.setPlayer(p.slot, round.id));
     });
     return node;
@@ -66,6 +67,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     el('rules-edit').hidden = !(configured && !editingRules && rulesOpen());
     el('rules-edit').disabled = blocked;
     el('roster').hidden = !configured || editingRules;
+    el('rules-cancel').hidden = !(configured && editingRules);
     if (configured) el('roster').replaceChildren(...round.players.map(chip));
     el('controls').hidden = el('play-actions').hidden = el('guide').hidden = !playing;
     const resting = playing && p.locked && !throwInHand;
@@ -127,24 +129,36 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     if (throwInHand) status = throwInHand.result ? '投球を保存しています…' : `${throwInHand.name}さんの投球中`;
     el('status').textContent = error || status;
     el('status').hidden = !el('status').textContent;
+    if (focusChip && !busy && configured && !editingRules) { focusChip = false; el('roster').children[round.active]?.focus?.(); }
     onChange();
   }
   function refresh() {
-    if (busy || throwInHand) return;
+    if (busy || throwInHand) { stale = true; return; }
+    stale = false;
+    let moved = false;
     try {
       const latest = store.read();
       if (latest?.active !== round?.active || latest?.id !== round?.id) notice = '';
+      moved = !!round && latest?.active != null && (latest.active !== round.active || latest.id !== round.id);
       round = latest;
+      if (editingRules && !rulesOpen()) editingRules = false;
       if (!round && !throwInHand) error = '連携する回がありません。もう一度、連携を開始してください。';
     } catch (cause) { round = null; error = cause.message; }
     render();
+    if (moved) onTurn(round.active);
     return ensureTurn();
   }
   function ensureTurn() {
     if (!round || busy || throwInHand || error || editingRules) return;
     if (!round.configured) {
       const rules = {mode:round.mode, limit:round.limit ?? null};
-      return update(async () => { const r = await store.configure(rules, round.id); return store.setPlayer(firstSlot(r), r.id); });
+      const id = round.id;
+      return update(async () => {
+        let r;
+        try { r = await store.configure(rules, id); }
+        catch (cause) { r = store.read(); if (r?.id !== id || !r.configured) throw cause; }
+        return r.active === null ? store.setPlayer(firstSlot(r), r.id) : r;
+      });
     }
     if (!player()) return update(() => store.setPlayer(firstSlot(round), round.id));
   }
@@ -170,7 +184,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       error = cause.message;
       try { round = store.read(); } catch { round = null; }
     }
-    finally { busy = false; render(); }
+    finally { busy = false; render(); if (stale) refresh(); }
   }
   const start = async () => { await update(() => store.start()); return ensureTurn(); };
   function reserveThrow() {
@@ -200,7 +214,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       historyId = id;
       throwInHand = null;
     } catch (cause) { error = `${owner}さんの投球は未保存です。${cause.message}`; }
-    finally { busy = false; render(); }
+    finally { busy = false; render(); if (stale && !throwInHand) refresh(); }
   }
   function finishThrow(result) {
     if (!throwInHand || throwInHand.result) return;
@@ -213,6 +227,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   function listen(id, event, action) { el(id).addEventListener(event, action); }
   function goTo(slot) {
     if (!editing() || !round.configured || slot < 0 || slot === round.active) return;
+    focusChip = true;
     return update(() => store.setPlayer(slot, round.id));
   }
   function limitValue(limit) { return limit === null ? 'unlimited' : [1,2,3].includes(limit) ? String(limit) : 'custom'; }
@@ -224,6 +239,12 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     editingRules = true; notice = error = '';
     el('mode').value = round.mode; el('limit').value = limitValue(round.limit);
     el('limit-custom').value = el('limit').value === 'custom' ? String(round.limit) : '';
+    render();
+    el('mode').focus?.();
+  });
+  listen('rules-cancel','click', () => {
+    if (!editingRules) return;
+    editingRules = false; error = ''; focusChip = true;
     render();
   });
   listen('start','click', () => {
@@ -237,13 +258,9 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     const rules = {mode:el('mode').value,limit};
     const close = () => { editingRules = false; };
     if (round.configured && rules.mode === round.mode && rules.limit === round.limit) { close(); error = ''; render(); return; }
-    if (round.configured && !rulesOpen()) { error = 'ルールを変更するには新しい回を始めてください。'; render(); return; }
-    const slot = round.configured ? round.active ?? firstSlot(round) : firstSlot(round);
-    return update(async () => {
-      let r = round.configured ? await store.reset(rules.mode, round.id) : round;
-      r = await store.configure(rules, r.id);
-      return store.setPlayer(slot, r.id);
-    }, '', close);
+    const slot = round.active ?? firstSlot(round);
+    focusChip = true;
+    return update(() => store.changeRules(rules, round.id, slot), '', close);
   });
   listen('prev','click', () => { if (player()) return goTo(player().slot-1); });
   listen('next','click', () => { if (player()) return goTo(nextOpen(round, player().slot)); });
@@ -251,6 +268,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     const p=player();
     if (!editing() || editingRules || !p?.provisionalId || p.locked) return;
     let finished = false;
+    focusChip = true;
     return update(async () => {
       const r = await store.confirm(p.slot,p.provisionalId,round.id);
       const upcoming = nextOpen(r, p.slot);
@@ -284,11 +302,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   listen('reset','click', () => {
     if (!editing() || !confirm('全員の投球履歴を消して、新しい回を始めますか？ 現在の割り勘の役は引き継ぎます。')) return;
     const rules = {mode:round.mode, limit:round.limit};
-    return update(async () => {
-      const r = await store.reset(rules.mode,round.id);
-      const ready = await store.configure(rules, r.id);
-      return store.setPlayer(firstSlot(ready), ready.id);
-    },'',() => { historyId=''; el('result-owner').hidden=true; });
+    return update(() => store.restart(rules, round.id, 0),'',() => { historyId=''; el('result-owner').hidden=true; });
   });
   listen('retry','click', () => throwInHand?.result ? save() : start());
   listen('discard','click', () => {
