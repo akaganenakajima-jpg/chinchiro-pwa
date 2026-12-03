@@ -23,6 +23,7 @@ async function fixture({data = new Map(), database = memoryRoundDatabase()} = {}
     addEventListener(event, handler) { this.handlers[event] = handler; },
     replaceChildren(...children) { this.children = children; this.value = children[0]?.value ?? ''; },
     setAttribute(key, value) { this[key] = value; },
+    focus() { state.focused = this; },
     fire(event='click', detail={}) { return this.handlers[event]({currentTarget:this,...detail}); } });
   const get = id => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
   let seq = 0;
@@ -182,7 +183,7 @@ test('history correction, explicit reset and duplicate-name player identities su
 });
 
 test('both pages offer standalone play and linked setup, play, confirmation and fixes', () => {
-  const ids={'../dice.html':['round-link','round-setup','round-start','round-rules-edit','round-roster','round-confirm','round-next','round-manage','round-finish','round-back'],
+  const ids={'../dice.html':['round-link','round-setup','round-start','round-rules-edit','round-rules-cancel','round-roster','round-confirm','round-next','round-manage','round-finish','round-back'],
     '../preview/dice.html':['round-link','round-setup','round-start','round-player','round-choose','round-confirm','round-next','round-manage','round-finish','round-back']};
   for (const [path,list] of Object.entries(ids)) {
     const html=readFileSync(new URL(path,import.meta.url),'utf8');
@@ -208,4 +209,69 @@ test('the previous result is cleared whenever the turn moves to someone else', a
   await roll(f,miss); await f.get('round-confirm').fire(); assert.deepEqual([...f.turns],[1]);
   await choose(f,3); assert.deepEqual([...f.turns],[1,3]);
   await choose(f,3); assert.deepEqual([...f.turns],[1,3]);
+});
+
+test('rule changes and restarts are single store writes that refuse rounds someone has thrown in, including hidden participants', async () => {
+  const f=await fixture(); const id=f.store.read().id;
+  const changed=await f.store.changeRules({mode:'stop',limit:2},id,1);
+  assert.equal(changed.id,id); assert.equal(changed.mode,'stop'); assert.equal(changed.limit,2); assert.equal(changed.active,1);
+  await assert.rejects(f.store.changeRules({mode:'free',limit:0},id,0));
+  await assert.rejects(f.store.changeRules({mode:'free',limit:null},'other',0));
+  await f.store.setPlayer(3,id); await roll(f,miss);
+  await f.store.patchBill({n:2}); assert.equal(f.store.read().players.length,2);
+  await assert.rejects(f.store.changeRules({mode:'free',limit:null},id,0),/投球が始まって/);
+  const fresh=await f.store.restart({mode:'free',limit:3},id,1);
+  assert.notEqual(fresh.id,id); assert.equal(fresh.configured,true); assert.equal(fresh.limit,3); assert.equal(fresh.active,1);
+  assert.equal(fresh.players.every(p=>p.history.length===0),true);
+  await assert.rejects(f.store.restart({mode:'free',limit:null},id,0));
+});
+
+test('a stale rules form in one tab never wipes a throw made in another tab and closes itself', async () => {
+  const a=await fixture(); const b=await fixture(a);
+  await a.get('round-rules-edit').fire(); assert.equal(a.get('round-setup').hidden,false);
+  await roll(b,miss);
+  a.get('round-mode').value='stop'; a.get('round-limit').value='3'; await a.get('round-start').fire();
+  assert.equal(a.store.read().players[0].history.length,1); assert.equal(a.store.read().limit,null);
+  assert.match(a.get('round-status').textContent,/投球が始まって/);
+  a.ui.refresh(); assert.equal(a.get('round-setup').hidden,true); assert.equal(a.get('round-rules-edit').hidden,true);
+});
+
+test('the rules form can be closed without changing anything', async () => {
+  const f=await fixture(); await f.get('round-rules-edit').fire();
+  assert.equal(f.state.focused,f.get('round-mode'));
+  f.get('round-limit').value='3'; await f.get('round-rules-cancel').fire();
+  assert.equal(f.get('round-setup').hidden,true); assert.equal(f.store.read().limit,null); assert.equal(f.ui.canThrow(),true);
+});
+
+test('default setup recovers when another tab configures the same fresh round first', async () => {
+  const f=await fixture(); const real=f.store.configure;
+  await f.store.reset('free',f.store.read().id);
+  f.store.configure=async (rules,id) => { await real({mode:'stop',limit:3},id); return real(rules,id); };
+  await f.ui.refresh();
+  const round=f.store.read(); assert.equal(round.limit,3); assert.equal(round.active,0);
+  assert.equal(f.get('round-status').textContent.includes('ルールを変更'),false); assert.equal(f.ui.canThrow(),true);
+});
+
+test('keyboard focus stays on the participant roster after switching or confirming', async () => {
+  const f=await fixture();
+  await choose(f,2); assert.equal(f.state.focused,chips(f)[2]);
+  await roll(f,miss); await f.get('round-confirm').fire();
+  assert.equal(f.store.read().active,3); assert.equal(f.state.focused,chips(f)[3]);
+});
+
+test('a turn change made in another tab also clears the previous result', async () => {
+  const a=await fixture(); const b=await fixture(a);
+  await choose(b,2); a.turns.length=0;
+  a.ui.refresh(); assert.deepEqual([...a.turns],[2]);
+  a.ui.refresh(); assert.deepEqual([...a.turns],[2]);
+});
+
+test('a refresh skipped during a save runs once the save finishes', async () => {
+  const f=await fixture(); const real=f.store.setPlayer; let release;
+  f.store.setPlayer=async (...args) => { const r=await real(...args); await new Promise(done=>{release=done;}); return r; };
+  const pending=choose(f,1);
+  await new Promise(done=>setImmediate(done));
+  await f.store.patchBill({name:{slot:1,value:'ゆう'}}); f.ui.refresh();
+  release(); await pending; await new Promise(done=>setImmediate(done));
+  assert.match(chips(f)[1]['aria-label'],/^ゆうさん/);
 });
