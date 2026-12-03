@@ -225,6 +225,17 @@ function frame(now) {
   if (running || cameraDirector.isAnimating()) frameId = requestAnimationFrame(frame);
 }
 
+function clearResult() {
+  if (running) return;
+  $('phase').textContent = '長押しでつかむ';
+  $('scene-hint').textContent = '器を長押しして、つかむ。';
+  $('result-title').textContent = 'つかんで、離そう';
+  $('result-detail').textContent = '手を動かすと、落とす場所も変わります。';
+  $('round-result-owner').hidden = true;
+  [...$('faces').children].forEach(el => { el.textContent = '—'; });
+  $('faces').setAttribute('aria-label', '出目はまだありません');
+}
+
 function beginRolling() {
   cancelAnimationFrame(frameId);
   frameId = 0;
@@ -386,7 +397,7 @@ function bindGestures() {
 
 function init() {
   if (window.location?.search && new URLSearchParams(window.location.search).get('mode') === 'split') {
-    roundUi = createRoundUi({store: window.ChinchiroRounds, document, onChange() {
+    roundUi = createRoundUi({store: window.ChinchiroRounds, document, onTurn: clearResult, onChange() {
       if (simulation && !running && $('scene-error').hidden) button.disabled = !roundUi.canThrow();
     }});
     roundUi.start();

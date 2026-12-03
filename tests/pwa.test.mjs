@@ -224,7 +224,7 @@ test('missing guide prevents activation of the new cache', async () => {
 
 test('public worker has a new cache version', () => {
   const source = fs.readFileSync('sw.js', 'utf8');
-  assert.match(source, /const CACHE = 'chinchiro-pwa-v4\.6\.1-guide-feedback';/);
+  assert.match(source, /const CACHE = 'chinchiro-pwa-v4\.6\.2-auto-next';/);
 });
 
 test('public PWA registration uses the root worker, bypasses HTTP cache and preserves reading gestures', async () => {

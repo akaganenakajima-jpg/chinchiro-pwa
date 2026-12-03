@@ -17,7 +17,7 @@ async function fixture({data = new Map(), database = memoryRoundDatabase()} = {}
     navigator: {locks: {request: (_key, action) => Promise.resolve().then(action)}} };
   runInNewContext(rounds, { window });
   const store = { ...window.ChinchiroRounds };
-  const state = { fail: false, confirm: false }, visits = [];
+  const state = { fail: false, confirm: false }, visits = [], turns = [];
   store.record = (...args) => { writes.push(args); if (state.fail) return Promise.reject(Error('端末がいっぱいです')); return window.ChinchiroRounds.record(...args); };
   const element = () => ({ value:'', hidden:false, disabled:false, children:[], textContent:'', handlers:{},
     addEventListener(event, handler) { this.handlers[event] = handler; },
@@ -27,9 +27,9 @@ async function fixture({data = new Map(), database = memoryRoundDatabase()} = {}
   const get = id => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
   let seq = 0;
   const ui = createRoundUi({store, document:{getElementById:get,createElement:element},
-    uniqueId:() => `ui-${++seq}`, confirm:() => state.confirm, navigate:href => visits.push(href), onChange() {} });
+    uniqueId:() => `ui-${++seq}`, confirm:() => state.confirm, navigate:href => visits.push(href), onTurn:slot => turns.push(slot), onChange() {} });
   await ui.start();
-  return {ui, store, state, get, writes, data, database, visits};
+  return {ui, store, state, get, writes, data, database, visits, turns};
 }
 
 async function configure(f, mode='free', limit='unlimited', custom='') {
@@ -63,12 +63,12 @@ test('rules change only before the first throw; invalid custom limits keep the o
 test('one tap confirms the throw and hands the turn to the next open participant', async () => {
   const f=await fixture();
   await roll(f,miss); assert.equal(f.store.read().players[0].roleIndex,5);
-  assert.equal(f.get('round-confirm').hidden,false); assert.match(f.get('round-confirm').textContent,/確定して.*参加者2さんへ/);
+  assert.equal(f.get('round-confirm').hidden,false); assert.match(f.get('round-confirm').textContent,/確定して Bさんへ/);
   await f.get('round-confirm').fire();
   const round=f.store.read(); assert.equal(round.players[0].roleIndex,9); assert.equal(round.active,1);
-  assert.equal(f.ui.canThrow(),true); assert.equal(chips(f)[0]['aria-label'],'参加者1さん・目なし');
+  assert.equal(f.ui.canThrow(),true); assert.equal(chips(f)[0]['aria-label'],'Aさん・目なし');
   await choose(f,3); assert.equal(f.store.read().active,3);
-  await roll(f,point); assert.match(f.get('round-confirm').textContent,/参加者2さんへ/);
+  await roll(f,point); assert.match(f.get('round-confirm').textContent,/Bさんへ/);
 });
 
 test('the last confirmation returns to the bill without another tap', async () => {
@@ -79,13 +79,13 @@ test('the last confirmation returns to the bill without another tap', async () =
     await f.get('round-confirm').fire();
   }
   assert.deepEqual(f.visits,['./index.html']); assert.equal(f.get('round-finish').hidden,false);
-  assert.deepEqual(f.store.read().players.map(p=>p.roleIndex),[9,9,9,5]);
+  assert.equal(JSON.stringify(f.store.read().players.map(p=>p.roleIndex)),'[9,9,9,5]');
 });
 
 test('finite rules finish a turn on their own and offer the next participant directly', async () => {
   const f=await fixture(); await configure(f,'free','1');
   await roll(f,miss); assert.equal(f.get('round-confirm').hidden,true);
-  assert.equal(f.get('round-next').hidden,false); assert.match(f.get('round-next').textContent,/参加者2さん/);
+  assert.equal(f.get('round-next').hidden,false); assert.match(f.get('round-next').textContent,/Bさんの番へ/);
   await f.get('round-next').fire(); assert.equal(f.store.read().active,1); assert.equal(f.ui.canThrow(),true);
 });
 
@@ -201,4 +201,11 @@ test('a reopened confirmed score shows saved faces and never invites a locked pa
   await reopened.store.manualRole(0,10); reopened.ui.refresh();
   assert.equal(reopened.get('round-game').hidden,true);
   assert.match(reopened.get('round-status').textContent,/手入力/);
+});
+
+test('the previous result is cleared whenever the turn moves to someone else', async () => {
+  const f=await fixture(); f.turns.length=0;
+  await roll(f,miss); await f.get('round-confirm').fire(); assert.deepEqual([...f.turns],[1]);
+  await choose(f,3); assert.deepEqual([...f.turns],[1,3]);
+  await choose(f,3); assert.deepEqual([...f.turns],[1,3]);
 });

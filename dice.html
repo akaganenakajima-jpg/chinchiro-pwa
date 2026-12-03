@@ -40,21 +40,16 @@
           <label id="round-custom-field" hidden>投数を指定<input id="round-limit-custom" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="4以上も指定できます"></label>
           <p id="round-rule-hint" class="round-hint"></p>
           <details class="round-invalid"><summary>ションベン・判定不能の扱い</summary><p>ションベンは1投に数え、出目ストありならその場で確定します。判定不能は投数に含めず、振り直せます。</p></details>
-          <button id="round-start" class="round-primary" type="button">このルールで始める</button>
-        </section>
-        <section id="round-picker" aria-labelledby="round-picker-heading" hidden>
-          <h2 id="round-picker-heading">投者を選ぶ</h2>
-          <label for="round-player">割り勘の名簿順</label>
-          <select id="round-player"></select>
-          <button id="round-choose" class="round-primary" type="button">この人の番を開く</button>
+          <button id="round-start" class="round-primary" type="button">このルールにする</button>
         </section>
         <div id="round-controls" hidden>
-          <div class="round-context"><span id="round-position"></span><span id="round-rules"></span></div>
+          <div id="round-roster" class="round-roster" role="group" aria-label="投げる順。名前をタップすると、その人の番になります"></div>
+          <div class="round-context"><span id="round-position"></span><span class="round-rule-line"><span id="round-rules"></span><button id="round-rules-edit" class="round-rules-edit" type="button" hidden>変更</button></span></div>
           <div class="round-head"><h2 id="round-name"></h2><span id="round-count"></span></div>
         </div>
         <p id="round-stored-faces" class="stored-faces" aria-label="確定した3個の出目" hidden></p>
         <p id="round-status" role="status"></p>
-        <div id="round-play-actions" class="round-play-actions" hidden><button id="round-confirm" class="round-primary" type="button" hidden>この出目で確定</button><button id="round-next" type="button">次の投者を選ぶ</button></div>
+        <div id="round-play-actions" class="round-play-actions" hidden><button id="round-confirm" class="round-primary" type="button" hidden>この出目で確定</button><button id="round-next" class="round-primary" type="button" hidden>次の人へ</button></div>
         <button id="round-retry" type="button" hidden>連携を再試行</button>
         <button id="round-discard" type="button" hidden>未保存の投球を破棄</button>
         <a id="round-finish" href="./index.html" hidden>割り勘の結果を見る <span aria-hidden="true">›</span></a>
@@ -92,7 +87,7 @@
         <div class="round-actions"><button id="round-adopt" type="button">選んだ役を採用</button><button id="round-undo" type="button">直近の投球を取消</button></div>
         <label for="round-target">選んだ投球の移動先</label>
         <div class="round-transfer"><select id="round-target"></select><button id="round-move" type="button">この人に移す</button></div>
-        <button id="round-prev" type="button">前の投者を選ぶ</button>
+        <button id="round-prev" type="button">前の人に戻る</button>
         </div>
         <button id="round-reset" class="round-reset" type="button">新しい回を始める</button>
       </details>

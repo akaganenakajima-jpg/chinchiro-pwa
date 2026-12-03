@@ -1,10 +1,19 @@
-export function createRoundUi({ store, document, onChange, uniqueId = () => crypto.randomUUID(), confirm = message => window.confirm(message) }) {
+export function createRoundUi({ store, document, onChange, uniqueId = () => crypto.randomUUID(), confirm = message => window.confirm(message), navigate = href => window.location.assign(href), onTurn = () => {} }) {
   const el = id => document.getElementById('round-' + id);
   let round = null, throwInHand = null, busy = false;
   let error = '', notice = '', historyId = '', historyOwner = '';
-  let choosing = false, candidate = 0, lastSceneId = null;
+  let editingRules = false, lastSceneId = null;
   const player = () => round?.players[round.active];
-  const picking = () => !!round?.configured && (choosing || !player());
+  const rulesOpen = () => !!round?.players.every(p => p.history.length === 0);
+  function nextOpen(r, from) {
+    const count = r.players.length;
+    for (let step = 1; step <= count; step++) {
+      const slot = (from + step + count) % count;
+      if (slot !== from && !r.players[slot].confirmedId) return slot;
+    }
+    return -1;
+  }
+  const firstSlot = r => Math.max(0, nextOpen(r, -1));
   const baseName = p => p.name.trim() || `参加者${p.slot + 1}`;
   function name(p) {
     const text = baseName(p);
@@ -12,7 +21,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     return duplicate ? `${p.slot+1}番・${text}` : text;
   }
   const editing = () => !!round && !busy && !throwInHand;
-  const canThrow = () => editing() && !!round.configured && !picking() && !!player() && !player().locked;
+  const canThrow = () => editing() && !!round.configured && !editingRules && !!player() && !player().locked;
   const selection = () => player()?.history.find(item => item.id === historyId);
 
   function option(value, label) {
@@ -29,14 +38,35 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     if (stop) hint = value === 'unlimited' ? '目なしは続投。通常の目か役が出ると、その出目で確定します。' : '目なしは上限まで続投。通常の目か役が出たとき、または上限に達したときに確定します。';
     el('rule-hint').textContent = hint;
   }
+  function chip(p) {
+    const done = round.players[p.slot].confirmedId;
+    const label = done ? p.history.find(item => item.id === done)?.label ?? '確定' : p.slot === round.active ? '投球中' : 'まだ';
+    const node = document.createElement('button'), title = document.createElement('b'), state = document.createElement('span');
+    node.type = 'button';
+    title.textContent = name(p); state.textContent = label;
+    node.replaceChildren(title, state);
+    node.setAttribute('aria-label', `${name(p)}さん・${label}`);
+    node.setAttribute('aria-current', String(p.slot === round.active));
+    node.setAttribute('data-state', done ? 'done' : 'open');
+    node.disabled = !editing();
+    node.addEventListener('click', () => {
+      if (!editing() || editingRules || p.slot === round.active) return;
+      return update(() => store.setPlayer(p.slot, round.id));
+    });
+    return node;
+  }
   function render() {
     const p = player(), blocked = !editing();
-    const setup = !!round && !round.configured, picker = picking(), playing = !!round?.configured && !!p && !picker;
+    const configured = !!round?.configured;
+    const setup = !!round && (!configured || editingRules), playing = configured && !!p && !editingRules;
     const allDone = !!round?.configured && round.players.every(person => !!person.confirmedId);
     el('panel').hidden = false;
     el('link').hidden = true;
     el('setup').hidden = !setup;
-    el('picker').hidden = !picker;
+    el('rules-edit').hidden = !(configured && !editingRules && rulesOpen());
+    el('rules-edit').disabled = blocked;
+    el('roster').hidden = !configured || editingRules;
+    if (configured) el('roster').replaceChildren(...round.players.map(chip));
     el('controls').hidden = el('play-actions').hidden = el('guide').hidden = !playing;
     const resting = playing && p.locked && !throwInHand;
     const restored = resting && (!p.confirmedId || lastSceneId !== p.confirmedId);
@@ -45,7 +75,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     el('stored-faces').hidden = !savedFaces;
     el('stored-faces').textContent = savedFaces ? (savedFaces.kind === 'shonben' ? savedFaces.label : savedFaces.values.join('・')) : '';
     el('gesture-steps').hidden = resting;
-    el('gesture-note').textContent = resting ? '次の投者を選ぶか、履歴から結果を修正できます。' : '手を止めて離すと落下。スワイプして離すと投げられます。';
+    el('gesture-note').textContent = resting ? '次の人へ進むか、履歴から結果を修正できます。' : '手を止めて離すと落下。スワイプして離すと投げられます。';
     el('manage').hidden = !round?.configured;
     el('history-tools').hidden = !playing;
     el('back').setAttribute('aria-disabled',String(!!throwInHand || busy));
@@ -54,14 +84,8 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     el('retry').disabled = el('discard').disabled = busy;
     el('retry').textContent = throwInHand?.result ? 'この投球の保存を再試行' : '連携を再試行';
     el('finish').hidden = blocked || !allDone;
-    el('start').disabled = el('choose').disabled = el('reset').disabled = el('prev').disabled = el('next').disabled = blocked;
+    el('start').disabled = el('reset').disabled = el('prev').disabled = el('next').disabled = blocked;
     if (setup) showRuleHint();
-    if (picker) {
-      candidate = Math.min(candidate, round.players.length - 1);
-      el('player').replaceChildren(...round.players.map(person => option(person.slot,name(person) + (person.confirmedId ? '（確定済み）' : ''))));
-      el('player').value = String(candidate);
-      el('player').disabled = blocked;
-    }
     if (playing) {
       const slotKey = round.id + ':' + p.slot;
       if (historyOwner !== slotKey || !selection()) historyId = p.history.at(-1)?.id || '';
@@ -70,10 +94,13 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       el('rules').textContent = `${round.mode === 'stop' ? '出目ストあり' : '出目ストなし'} · ${round.limit === null ? '無制限' : round.limit+'投まで'}`;
       el('name').textContent = name(p) + 'さん';
       el('count').textContent = `有効 ${p.validCount}投`;
+      const upcoming = nextOpen(round, p.slot);
       el('confirm').hidden = !p.provisionalId || p.locked;
       el('confirm').disabled = blocked;
+      el('confirm').textContent = upcoming < 0 ? '確定して割り勘の結果へ' : `確定して ${name(round.players[upcoming])}さんへ`;
       el('prev').disabled = blocked || p.slot === 0;
-      el('next').textContent = p.slot < round.players.length-1 ? '次の投者を選ぶ' : '投者を選び直す';
+      el('next').hidden = !(p.confirmedId || p.locked) || upcoming < 0;
+      el('next').textContent = upcoming < 0 ? '' : `${name(round.players[upcoming])}さんの番へ`;
       const items = p.history.map((item, i) => {
         const detail = item.kind === 'shonben' && item.roleIndex === null ? '旧ルール・振り直し' : item.values.map(n => n ?? '–').join('・');
         return option(item.id,`${i+1}投目　${item.label}（${detail}）${item.id === p.selectedId ? ' ✓ 採用中' : ''}`);
@@ -106,17 +133,26 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     if (busy || throwInHand) return;
     try {
       const latest = store.read();
-      if (latest?.active !== round?.active || latest?.id !== round?.id) { notice = ''; choosing = false; candidate = 0; }
+      if (latest?.active !== round?.active || latest?.id !== round?.id) notice = '';
       round = latest;
       if (!round && !throwInHand) error = '連携する回がありません。もう一度、連携を開始してください。';
     } catch (cause) { round = null; error = cause.message; }
     render();
+    return ensureTurn();
+  }
+  function ensureTurn() {
+    if (!round || busy || throwInHand || error || editingRules) return;
+    if (!round.configured) {
+      const rules = {mode:round.mode, limit:round.limit ?? null};
+      return update(async () => { const r = await store.configure(rules, round.id); return store.setPlayer(firstSlot(r), r.id); });
+    }
+    if (!player()) return update(() => store.setPlayer(firstSlot(round), round.id));
   }
   async function sync(){
     if (busy || throwInHand) return;
     try {
       await store.syncRoster();
-      refresh();
+      await refresh();
     } catch (cause) {
       if (!busy && !throwInHand) { error = cause.message; render(); }
     }
@@ -124,17 +160,19 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   async function update(action, success = '', after) {
     if (busy || throwInHand) return;
     busy = true; notice = ''; error = ''; render();
+    const before = round?.active;
     try {
       round = await action();
       notice = success;
       after?.();
+      if (round?.active != null && before != null && round.active !== before) onTurn(round.active);
     } catch (cause) {
       error = cause.message;
       try { round = store.read(); } catch { round = null; }
     }
     finally { busy = false; render(); }
   }
-  const start = () => update(() => store.start());
+  const start = async () => { await update(() => store.start()); return ensureTurn(); };
   function reserveThrow() {
     if (!canThrow()) return false;
     const {id,active} = round;
@@ -173,17 +211,23 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     return save();
   }
   function listen(id, event, action) { el(id).addEventListener(event, action); }
-  function openPicker(slot) {
-    if (!editing() || !round.configured) return;
-    candidate = Math.max(0, Math.min(slot,round.players.length-1));
-    choosing = true; notice = error = ''; render();
-    el('player').focus?.();
+  function goTo(slot) {
+    if (!editing() || !round.configured || slot < 0 || slot === round.active) return;
+    return update(() => store.setPlayer(slot, round.id));
   }
+  function limitValue(limit) { return limit === null ? 'unlimited' : [1,2,3].includes(limit) ? String(limit) : 'custom'; }
   listen('back','click', event => { if (busy || throwInHand) event.preventDefault(); });
   listen('finish','click', event => { if (el('finish').hidden) event.preventDefault(); });
   for (const key of ['mode','limit']) listen(key,'change',showRuleHint);
+  listen('rules-edit','click', () => {
+    if (!editing() || !rulesOpen()) return;
+    editingRules = true; notice = error = '';
+    el('mode').value = round.mode; el('limit').value = limitValue(round.limit);
+    el('limit-custom').value = el('limit').value === 'custom' ? String(round.limit) : '';
+    render();
+  });
   listen('start','click', () => {
-    if (!editing() || round.configured) return;
+    if (!editing()) return;
     const preset = el('limit').value;
     const raw = (preset === 'custom' ? el('limit-custom').value.trim().normalize('NFKC') : preset);
     const limit = preset === 'unlimited' ? null : Number(raw);
@@ -191,24 +235,31 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       error = '投数は1以上の整数で入力してください。'; render(); el('limit-custom').focus?.(); return;
     }
     const rules = {mode:el('mode').value,limit};
-    return update(() => store.configure(rules,round.id),'',() => { candidate=0; choosing=false; });
+    const close = () => { editingRules = false; };
+    if (round.configured && rules.mode === round.mode && rules.limit === round.limit) { close(); error = ''; render(); return; }
+    if (round.configured && !rulesOpen()) { error = 'ルールを変更するには新しい回を始めてください。'; render(); return; }
+    const slot = round.configured ? round.active ?? firstSlot(round) : firstSlot(round);
+    return update(async () => {
+      let r = round.configured ? await store.reset(rules.mode, round.id) : round;
+      r = await store.configure(rules, r.id);
+      return store.setPlayer(slot, r.id);
+    }, '', close);
   });
-  listen('player','change', () => { candidate = Number(el('player').value); });
-  listen('choose','click', () => {
-    if (!editing() || !picking() || !round.players[candidate]) return;
-    const slot=candidate;
-    return update(() => store.setPlayer(slot,round.id),'',() => { choosing=false; });
-  });
-  listen('prev','click', () => { if (player()) openPicker(player().slot-1); });
-  listen('next','click', () => {
-    if (!player()) return;
-    const other=round.players.find(person => !person.confirmedId && person.slot !== player().slot);
-    openPicker(player().slot < round.players.length-1 ? player().slot+1 : other?.slot ?? 0);
-  });
+  listen('prev','click', () => { if (player()) return goTo(player().slot-1); });
+  listen('next','click', () => { if (player()) return goTo(nextOpen(round, player().slot)); });
   listen('confirm','click', () => {
     const p=player();
-    if (!editing() || picking() || !p?.provisionalId || p.locked) return;
-    return update(() => store.confirm(p.slot,p.provisionalId,round.id));
+    if (!editing() || editingRules || !p?.provisionalId || p.locked) return;
+    let finished = false;
+    return update(async () => {
+      const r = await store.confirm(p.slot,p.provisionalId,round.id);
+      const upcoming = nextOpen(r, p.slot);
+      if (upcoming < 0) { finished = true; return r; }
+      return store.setPlayer(upcoming, r.id);
+    }, '', () => {
+      el('result-owner').hidden = true;
+      if (finished) navigate('./index.html');
+    });
   });
   listen('history','change', () => { historyId = el('history').value; render(); });
   listen('adopt','click', () => {
@@ -232,14 +283,17 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   });
   listen('reset','click', () => {
     if (!editing() || !confirm('全員の投球履歴を消して、新しい回を始めますか？ 現在の割り勘の役は引き継ぎます。')) return;
-    return update(() => store.reset(round.mode,round.id),'',() => {
-      choosing=false; candidate=0; historyId=''; el('result-owner').hidden=true;
-    });
+    const rules = {mode:round.mode, limit:round.limit};
+    return update(async () => {
+      const r = await store.reset(rules.mode,round.id);
+      const ready = await store.configure(rules, r.id);
+      return store.setPlayer(firstSlot(ready), ready.id);
+    },'',() => { historyId=''; el('result-owner').hidden=true; });
   });
   listen('retry','click', () => throwInHand?.result ? save() : start());
   listen('discard','click', () => {
     if (busy || !throwInHand?.result || !confirm('未保存のこの投球を破棄しますか？')) return;
-    throwInHand = null; error = ''; notice = '未保存の投球を破棄しました。'; refresh();
+    throwInHand = null; error = ''; notice = '未保存の投球を破棄しました。'; return refresh();
   });
   return { start, refresh, sync, canThrow, reserveThrow, cancelThrow, finishThrow };
 }
