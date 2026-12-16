@@ -1,4 +1,4 @@
-const CACHE = 'chinchiro-pwa-v4.6.3-rule-settings';
+const CACHE = 'chinchiro-pwa-v4.6.4-new-round';
 const FILES = [
   './',
   './index.html',
