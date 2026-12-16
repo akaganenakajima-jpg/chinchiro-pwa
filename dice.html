@@ -35,11 +35,11 @@
           <h2 id="round-setup-heading">投球ルール</h2>
           <div class="round-fields">
             <label>出目スト<select id="round-mode"><option value="free">なし</option><option value="stop">あり</option></select></label>
-            <label>一人の投数<select id="round-limit"><option value="unlimited">無制限</option><option value="1">1投</option><option value="2">2投</option><option value="3">3投</option><option value="custom">指定する</option></select></label>
+            <label>振り直し<select id="round-limit"><option value="unlimited">無制限</option><option value="1">なし</option><option value="2">1回まで</option><option value="3">2回まで</option><option value="custom">回数を指定</option></select></label>
           </div>
-          <label id="round-custom-field" hidden>投数を指定<input id="round-limit-custom" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="4以上も指定できます"></label>
+          <label id="round-custom-field" hidden>振り直し回数<input id="round-limit-custom" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="3回以上も指定できます"></label>
           <p id="round-rule-hint" class="round-hint"></p>
-          <details class="round-invalid"><summary>ションベン・判定不能の扱い</summary><p>ションベンは1投に数え、出目ストありならその場で確定します。判定不能は投数に含めず、振り直せます。</p></details>
+          <details class="round-invalid"><summary>ションベン・判定不能の扱い</summary><p>ションベンは1投に数え、出目ストありならその場で確定します。判定不能は回数に含めず、もう一度振れます。</p></details>
           <button id="round-start" class="round-primary" type="button">このルールにする</button>
           <button id="round-rules-cancel" class="round-rules-cancel" type="button" hidden>変更せずに戻る</button>
         </section>

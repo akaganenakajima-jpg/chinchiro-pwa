@@ -80,7 +80,28 @@
     return mode;
   }
   function validLimit(limit) {
-    if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) throw Error('投数を正の整数で指定してください。');
+    if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) throw Error('振り直し回数は0以上の整数で指定してください。');
+  }
+  function rulesOf(bill) {
+    const {mode, limit} = bill?.rules ?? {};
+    try { validMode(mode); validLimit(limit ?? null); return {mode, limit:limit ?? null}; }
+    catch { return {mode:'free', limit:null}; }
+  }
+  function saveRules(bill, rules) {
+    bill.rules = {mode:rules.mode, limit:rules.limit};
+    writeRaw(accountKey,JSON.stringify(bill));
+  }
+  const started = round => !!round?.turns.some(turn => turn.history.length > 0);
+  function describeRules({mode, limit}) {
+    const stop = mode === 'stop';
+    const reroll = limit === null ? '振り直し無制限' : limit === 1 ? '振り直しなし' : `振り直し${limit - 1}回まで`;
+    let hint;
+    if (limit === 1) hint = '1投だけ振ります。その出目で確定します。';
+    else if (stop) hint = limit === null ? '目なしのあいだは振り直します。通常の目か役が出たら、その出目で確定します。'
+      : `目なしなら振り直せます（最大${limit}投）。通常の目か役が出たら、その出目で確定します。最後まで目なしなら目なしです。`;
+    else hint = limit === null ? '好きなだけ振り直せます。採用する出目は「この出目で確定」で決めます。'
+      : `最大${limit}投まで振れます。最後の出目で確定します。途中で「この出目で確定」も押せます。`;
+    return {label:`${stop ? '出目ストあり' : '出目ストなし'} · ${reroll}`, hint};
   }
   function checkSlot(bill, slot) {
     if (!Number.isInteger(slot) || slot < 0 || slot >= bill.n) throw Error('この参加者は現在の割り勘に含まれていません。');
@@ -120,7 +141,7 @@
   function snapshot(round, bill) {
     if (!round) return null;
     return {
-      id:round.id, active:round.active, mode:round.mode, configured:round.configured, limit:round.limit,
+      id:round.id, active:round.active, mode:round.mode, configured:round.configured, limit:round.limit, rules:rulesOf(bill),
       players:bill.p.slice(0,bill.n).map((person, slot) => {
         const turn = round.turns[slot];
         const latest = provisional(turn), confirmedId = selectedId(turn);
@@ -316,6 +337,21 @@
   }
   window.ChinchiroRounds = Object.freeze({
     readBill: account,
+    describeRules,
+    ruleState() {
+      const round = readRound();
+      if (started(round)) return {mode:round.mode, limit:round.limit, locked:true};
+      return {...rulesOf(account()), locked:false};
+    },
+    setRules({mode,limit}) {
+      return transact((round,bill) => {
+        validMode(mode); validLimit(limit);
+        if (started(round)) throw Error('この回はもう始まっています。ルールを変えるには、サイコロ画面の「新しい回を始める」を使ってください。');
+        saveRules(bill,{mode,limit});
+        if (round) Object.assign(round,{mode,limit});
+        return round;
+      });
+    },
     subscribe(callback) {
       subscribers.add(callback);
       return () => subscribers.delete(callback);
@@ -381,14 +417,17 @@
     changeRules({mode,limit},sessionId,slot) {
       return edit((round,bill) => {
         checkSession(round,sessionId); validMode(mode); validLimit(limit); checkSlot(bill,slot);
-        if (round.turns.some(turn => turn.history.length > 0)) throw Error('もう投球が始まっています。ルールを変えるには新しい回を始めてください。');
+        if (started(round)) throw Error('もう投球が始まっています。ルールを変えるには新しい回を始めてください。');
+        saveRules(bill,{mode,limit});
         Object.assign(round, {mode, limit, configured:true, active:slot});
       });
     },
     restart({mode,limit},sessionId,slot) {
       return transact((round,bill) => {
         checkSession(round,sessionId); validLimit(limit); checkSlot(bill,slot);
-        return Object.assign(createRound(bill,mode), {limit, configured:true, active:slot});
+        const fresh = Object.assign(createRound(bill,mode), {limit, configured:true, active:slot});
+        saveRules(bill,{mode,limit});
+        return fresh;
       });
     },
     setPlayer(slot,sessionId) {

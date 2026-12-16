@@ -30,13 +30,17 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     node.textContent = label;
     return node;
   }
+  function chosenLimit() {
+    const preset = el('limit').value;
+    if (preset === 'unlimited') return null;
+    const raw = preset === 'custom' ? el('limit-custom').value.trim().normalize('NFKC') : String(Number(preset) - 1);
+    const reroll = Number(raw);
+    return /^\d+$/.test(raw) && Number.isSafeInteger(reroll + 1) ? reroll + 1 : undefined;
+  }
   function showRuleHint() {
-    const value = el('limit').value;
-    el('custom-field').hidden = value !== 'custom';
-    const stop = el('mode').value === 'stop';
-    let hint = value === 'unlimited' ? '好きな回数だけ振って、採用する出目を自分で確定します。' : '設定した投数に達すると、最後の有効な出目で確定します。';
-    if (stop) hint = value === 'unlimited' ? '目なしは続投。通常の目か役が出ると、その出目で確定します。' : '目なしは上限まで続投。通常の目か役が出たとき、または上限に達したときに確定します。';
-    el('rule-hint').textContent = hint;
+    el('custom-field').hidden = el('limit').value !== 'custom';
+    const limit = chosenLimit();
+    el('rule-hint').textContent = limit === undefined ? '振り直す回数を、0以上の整数で入力してください。' : store.describeRules({mode:el('mode').value, limit}).hint;
   }
   function chip(p) {
     const done = round.players[p.slot].confirmedId;
@@ -93,7 +97,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       if (historyOwner !== slotKey || !selection()) historyId = p.history.at(-1)?.id || '';
       historyOwner = slotKey;
       el('position').textContent = `${p.slot+1} / ${round.players.length}人目の番`;
-      el('rules').textContent = `${round.mode === 'stop' ? '出目ストあり' : '出目ストなし'} · ${round.limit === null ? '無制限' : round.limit+'投まで'}`;
+      el('rules').textContent = store.describeRules(round).label;
       el('name').textContent = name(p) + 'さん';
       el('count').textContent = `有効 ${p.validCount}投`;
       const upcoming = nextOpen(round, p.slot);
@@ -122,7 +126,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     if (playing && !status) {
       const current = p.history.find(item => item.id === (p.confirmedId || p.provisionalId));
       if (p.confirmedId) status = `「${current.label}」で確定。割り勘に反映しました。`;
-      else if (p.locked) status = '投数の上限に達しました。割り勘には手入力の役を使います。履歴から役を選び直せます。';
+      else if (p.locked) status = '振り直しの上限に達しました。割り勘には手入力の役を使います。履歴から役を選び直せます。';
       else if (current) status = `現在の出目は「${current.label}」。続けて振るか、この出目で確定できます。`;
       else status = '器を長押しして、最初の一投をどうぞ。';
     }
@@ -151,7 +155,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   function ensureTurn() {
     if (!round || busy || throwInHand || error || editingRules) return;
     if (!round.configured) {
-      const rules = {mode:round.mode, limit:round.limit ?? null};
+      const rules = round.rules ?? {mode:round.mode, limit:round.limit ?? null};
       const id = round.id;
       return update(async () => {
         let r;
@@ -209,7 +213,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
       round = await store.record(slot, result, id, session, editRevision);
       const p = round.players[slot];
       notice = '';
-      if (result.kind === 'cocked') notice = `${result.label}。投数に含めず振り直せます。`;
+      if (result.kind === 'cocked') notice = `${result.label}。回数に含めず、もう一度振れます。`;
       else if (p?.confirmedId !== id && p?.provisionalId !== id) notice = `${owner}さんの投球履歴に残しました。割り勘の変更を優先します。`;
       historyId = id;
       throwInHand = null;
@@ -231,6 +235,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     return update(() => store.setPlayer(slot, round.id));
   }
   function limitValue(limit) { return limit === null ? 'unlimited' : [1,2,3].includes(limit) ? String(limit) : 'custom'; }
+  el('limit-custom').addEventListener?.('input', showRuleHint);
   listen('back','click', event => { if (busy || throwInHand) event.preventDefault(); });
   listen('finish','click', event => { if (el('finish').hidden) event.preventDefault(); });
   for (const key of ['mode','limit']) listen(key,'change',showRuleHint);
@@ -238,7 +243,7 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
     if (!editing() || !rulesOpen()) return;
     editingRules = true; notice = error = '';
     el('mode').value = round.mode; el('limit').value = limitValue(round.limit);
-    el('limit-custom').value = el('limit').value === 'custom' ? String(round.limit) : '';
+    el('limit-custom').value = el('limit').value === 'custom' ? String(round.limit - 1) : '';
     render();
     el('mode').focus?.();
   });
@@ -249,11 +254,9 @@ export function createRoundUi({ store, document, onChange, uniqueId = () => cryp
   });
   listen('start','click', () => {
     if (!editing()) return;
-    const preset = el('limit').value;
-    const raw = (preset === 'custom' ? el('limit-custom').value.trim().normalize('NFKC') : preset);
-    const limit = preset === 'unlimited' ? null : Number(raw);
-    if (limit !== null && (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(limit))) {
-      error = '投数は1以上の整数で入力してください。'; render(); el('limit-custom').focus?.(); return;
+    const limit = chosenLimit();
+    if (limit === undefined) {
+      error = '振り直し回数は0以上の整数で入力してください。'; render(); el('limit-custom').focus?.(); return;
     }
     const rules = {mode:el('mode').value,limit};
     const close = () => { editingRules = false; };
