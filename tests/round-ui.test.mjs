@@ -47,16 +47,16 @@ test('opens straight on the first participant with the default rules and no pick
   assert.equal(round.configured,true); assert.equal(round.mode,'free'); assert.equal(round.limit,null); assert.equal(round.active,0);
   assert.equal(f.get('round-setup').hidden,true); assert.equal(f.get('round-game').hidden,false); assert.equal(f.ui.canThrow(),true);
   assert.equal(chips(f).length,4); assert.equal(chips(f)[0]['aria-current'],'true'); assert.equal(chips(f)[1]['aria-current'],'false');
-  assert.match(f.get('round-rules').textContent,/出目ストなし.*無制限/);
+  assert.match(f.get('round-rules').textContent,/出目ストなし · 振り直し無制限/);
 });
 
 test('rules change only before the first throw; invalid custom limits keep the old rules', async () => {
   const f=await fixture(); assert.equal(f.get('round-rules-edit').hidden,false);
   await f.get('round-rules-edit').fire(); assert.equal(f.get('round-setup').hidden,false); assert.equal(f.ui.canThrow(),false);
-  await configure(f,'free','custom','0'); assert.equal(f.get('round-setup').hidden,false); assert.equal(f.store.read().limit,null);
+  await configure(f,'free','custom','-1'); assert.equal(f.get('round-setup').hidden,false); assert.equal(f.store.read().limit,null);
   await configure(f,'free','custom','2.3'); assert.equal(f.get('round-setup').hidden,false);
   await configure(f,'stop','custom','4'); const round=f.store.read();
-  assert.equal(round.limit,4); assert.equal(round.mode,'stop'); assert.equal(round.active,0);
+  assert.equal(round.limit,5); assert.equal(round.mode,'stop'); assert.equal(round.active,0);
   assert.equal(f.get('round-setup').hidden,true); assert.equal(f.ui.canThrow(),true);
   await roll(f,miss); assert.equal(f.get('round-rules-edit').hidden,true);
 });
@@ -183,7 +183,7 @@ test('history correction, explicit reset and duplicate-name player identities su
 });
 
 test('both pages offer standalone play and linked setup, play, confirmation and fixes', () => {
-  const ids={'../dice.html':['round-link','round-setup','round-start','round-rules-edit','round-rules-cancel','round-roster','round-confirm','round-next','round-manage','round-finish','round-back'],
+  const ids={'../dice.html':['round-link','round-setup','round-start','round-rules-edit','round-rules-cancel','round-roster','round-custom-field','round-confirm','round-next','round-manage','round-finish','round-back'],
     '../preview/dice.html':['round-link','round-setup','round-start','round-player','round-choose','round-confirm','round-next','round-manage','round-finish','round-back']};
   for (const [path,list] of Object.entries(ids)) {
     const html=readFileSync(new URL(path,import.meta.url),'utf8');
@@ -274,4 +274,54 @@ test('a refresh skipped during a save runs once the save finishes', async () => 
   await f.store.patchBill({name:{slot:1,value:'ゆう'}}); f.ui.refresh();
   release(); await pending; await new Promise(done=>setImmediate(done));
   assert.match(chips(f)[1]['aria-label'],/^ゆうさん/);
+});
+
+const bill = rules => JSON.stringify({p:Array.from({length:20},(_,i)=>({name:String.fromCharCode(65+i),r:5})),n:4,total:20000,unit:1,rules});
+
+test('rules are described by how many re-rolls each person gets', async () => {
+  const {store}=await fixture();
+  assert.equal(store.describeRules({mode:'free',limit:null}).label,'出目ストなし · 振り直し無制限');
+  assert.equal(store.describeRules({mode:'stop',limit:3}).label,'出目ストあり · 振り直し2回まで');
+  assert.match(store.describeRules({mode:'stop',limit:3}).hint,/最大3投/);
+  assert.equal(store.describeRules({mode:'free',limit:1}).label,'出目ストなし · 振り直しなし');
+  assert.match(store.describeRules({mode:'stop',limit:1}).hint,/1投だけ/);
+});
+
+test('rules chosen on the bill page apply to an untouched round, lock after the first throw and carry into the next round', async () => {
+  const f=await fixture(); const id=f.store.read().id;
+  assert.equal(JSON.stringify(f.store.ruleState()),JSON.stringify({mode:'free',limit:null,locked:false}));
+  await f.store.setRules({mode:'stop',limit:3});
+  let r=f.store.read(); assert.equal(r.mode,'stop'); assert.equal(r.limit,3); assert.equal(r.id,id); assert.equal(r.active,0);
+  f.ui.refresh(); assert.match(f.get('round-rules').textContent,/出目ストあり · 振り直し2回まで/);
+  for (const bad of [{mode:'x',limit:null},{mode:'free',limit:0},{mode:'free',limit:1.5}]) await assert.rejects(f.store.setRules(bad));
+  await roll(f,miss);
+  await assert.rejects(f.store.setRules({mode:'free',limit:null}),/始まって/);
+  assert.equal(JSON.stringify(f.store.ruleState()),JSON.stringify({mode:'stop',limit:3,locked:true}));
+  f.state.confirm=true; await f.get('round-reset').fire();
+  r=f.store.read(); assert.equal(r.mode,'stop'); assert.equal(r.limit,3); assert.equal(f.store.ruleState().locked,false);
+});
+
+test('a fresh round opens with the saved rules and unreadable saved rules fall back to the defaults', async () => {
+  const data=new Map(); data.set('chinchiro',bill({mode:'stop',limit:2}));
+  const f=await fixture({data}); const r=f.store.read();
+  assert.equal(r.configured,true); assert.equal(r.mode,'stop'); assert.equal(r.limit,2);
+  assert.match(f.get('round-rules').textContent,/振り直し1回まで/);
+  const g=new Map(); g.set('chinchiro',bill({mode:'bogus',limit:-3}));
+  const h=await fixture({data:g});
+  assert.equal(JSON.stringify(h.store.ruleState()),JSON.stringify({mode:'free',limit:null,locked:false}));
+  assert.equal(h.store.read().limit,null);
+});
+
+test('rules changed on the dice page become the saved rules too', async () => {
+  const f=await fixture(); await configure(f,'stop','custom','0');
+  assert.equal(f.store.read().limit,1);
+  assert.equal(JSON.stringify(f.store.ruleState()),JSON.stringify({mode:'stop',limit:1,locked:false}));
+  assert.match(f.get('round-rules').textContent,/出目ストあり · 振り直しなし/);
+});
+
+test('the bill page offers the rule settings next to the start of linked rolling', () => {
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  for (const id of ['dice-rules','rule-stop','rule-reroll','rule-note','rule-roll']) assert.ok(html.includes('id="'+id+'"'),id);
+  assert.match(html,/ChinchiroRounds\.setRules\(/);
+  assert.match(html,/id="rule-roll"[^>]*href="\.\/dice\.html\?mode=split"/);
 });

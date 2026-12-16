@@ -129,7 +129,7 @@ test('guide provides both calculator and standalone game links', () => {
 
   for (const heading of [
     '使い方は4ステップ',
-    '投数と出目ストとは',
+    '振り直し回数と出目ストとは',
     '役と負担倍率',
     '計算例',
     '端数が出たときの扱い',
