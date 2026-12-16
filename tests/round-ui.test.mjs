@@ -325,3 +325,24 @@ test('the bill page offers the rule settings next to the start of linked rolling
   assert.match(html,/ChinchiroRounds\.setRules\(/);
   assert.match(html,/id="rule-roll"[^>]*href="\.\/dice\.html\?mode=split"/);
 });
+
+test('a new round from the bill page clears throws, keeps the bill roles and unlocks the rules', async () => {
+  const f=await fixture(); const before=f.store.read().id;
+  await roll(f,miss); await f.get('round-confirm').fire();
+  assert.equal(f.store.read().players[0].roleIndex,9); assert.equal(f.store.ruleState().locked,true);
+  const {mode,limit}=f.store.ruleState();
+  const fresh=await f.store.restart({mode,limit},before,0);
+  assert.notEqual(fresh.id,before); assert.equal(fresh.active,0);
+  assert.equal(fresh.players.every(p=>p.history.length===0),true); assert.equal(fresh.players[0].roleIndex,9);
+  assert.equal(f.store.ruleState().locked,false);
+});
+
+test('the bill page offers its own new-round button, apart from the bill reset', () => {
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const section=html.slice(html.indexOf('<section id="dice-rules"'),html.indexOf('</section>'));
+  assert.match(section,/<button id="rule-new-round"[^>]*hidden[^>]*>新しい回を始める<\/button>/);
+  assert.match(html,/\$\('rule-new-round'\)\.hidden=!rules\.locked/);
+  assert.match(html,/confirm\('[^']*投球の記録[^']*名前・金額・役はそのまま[^']*'\)/);
+  assert.match(html,/store\.restart\(\{mode:rules\.mode,limit:rules\.limit\},/);
+  assert.match(html,/「新しい回を始める」を押すと、ルールを選び直せます/);
+});
