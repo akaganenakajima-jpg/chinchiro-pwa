@@ -1,4 +1,4 @@
-const CACHE = 'chinchiro-pwa-v4.6.4-new-round';
+const CACHE = 'chinchiro-pwa-v4.6.5-first-sound';
 const FILES = [
   './',
   './index.html',

@@ -5,6 +5,9 @@ import { recordedContactAt } from './recorded-contact.js';
 const MAX_EVENTS = 256;
 // The 14-scene-second safety timeout can play beyond ten seconds.
 const MAX_SECONDS = 16;
+// A fresh output can report running before its clock advances. Re-anchor
+// instead of scheduling impacts behind a clock that has not started.
+const MAX_LEAD = 0.1;
 
 // Read-only observers: audio never applies a force or changes the simulation clock.
 export function observeCollisions(simulation, { onImpact = () => {}, minimumSpeed = 0.06 } = {}) {
@@ -191,8 +194,12 @@ export function createDiceAudio(simulation, {
       // Never replay a burst of old impacts after an interruption.
       pending = pending.filter(impact => event.time - impact.time <= 0.09).slice(-23);
       pending.push(event);
-    } else play(event, origin + event.time);
+    } else play(event, scheduledTime(event));
   } });
+  function scheduledTime(event) {
+    if (origin + event.time - context.currentTime > MAX_LEAD) origin = context.currentTime + 0.025 - event.time;
+    return origin + event.time;
+  }
   function syncRunningClock() {
     if (getPlaybackState() !== 'ready') return;
     const now = observer.elapsed();
