@@ -296,3 +296,21 @@ test('interruptions before or after settlement release focus without replaying q
     h.dispose();
   }
 });
+
+test('a fresh output whose clock has not started yet still sounds impacts on time instead of deferring them', async () => {
+  const h=playbackHarness();
+  await h.audio.unlock();
+  h.audio.begin();
+  const context=h.contexts[0], [a,b]=h.simulation.dice;
+  const impact=()=>{a.dispatchEvent({type:'collide',body:b,contact:{getImpactVelocityAlongNormal:()=>3}});
+    h.simulation.world.dispatchEvent({type:'postStep'});};
+  h.simulation.world.time+=3;
+  impact();
+  assert.equal(h.sources.length,1);
+  assert.ok(h.sources[0].when-context.currentTime<=0.1,`stalled clock deferred the first impact by ${(h.sources[0].when-context.currentTime).toFixed(3)}s`);
+  context.currentTime+=0.1; h.simulation.world.time+=0.6;
+  impact();
+  assert.ok(h.sources[1].when-context.currentTime<=0.1,'later impacts follow the running clock');
+  assert.ok(h.sources[1].when>=h.sources[0].when,'impacts keep their order');
+  h.audio.end(); h.dispose();
+});
